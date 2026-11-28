@@ -54,14 +54,14 @@ test('Circle Tavern is the current sold Client Build', () => {
   assert.deepEqual(site.alsoIn, ['demo']);
 });
 
-test("Johnny D's r8 is the current Client Demo and is not duplicated", () => {
+test("Johnny D's r10 is the current Client Demo and is not duplicated", () => {
   const matches = CLIENT_SITES.filter((s) => /johnny/i.test(s.slug) || /johnny/i.test(s.name));
   assert.equal(matches.length, 1);
   const site = getClientSite('johnnyds');
   assert.ok(site);
   assert.equal(site.collection, 'demo');
   assert.equal(site.stage, 'In review');
-  assert.equal(site.liveUrl, 'https://r8.johnnyds-preview.pages.dev');
+  assert.equal(site.liveUrl, 'https://r10.johnnyds-preview.pages.dev');
   assert.equal(site.pinnedUrl, 'https://f0ba5452.johnnyds-preview.pages.dev');
   assert.equal(site.repo.host, 'gitlab');
   assert.equal(site.repo.name, 'johnnyds-site');
@@ -135,7 +135,7 @@ test('Brighton Cellar & Gourmet r1 is one Client Demo on GitLab with the verifie
   assert.match(site.client, /569 Washington Street, Brighton, MA 02135/);
   assert.match(site.summary, /^Client Demo 06/);
   assert.equal(site.liveUrl, 'https://r1.brighton-cellar-gourmet-preview.pages.dev');
-  assert.equal(site.pinnedUrl, 'https://e2752fc5.brighton-cellar-gourmet-preview.pages.dev');
+  assert.equal(site.pinnedUrl, 'https://0f567265.brighton-cellar-gourmet-preview.pages.dev');
   assert.match(site.hosting, /Cloudflare Pages.*brighton-cellar-gourmet-preview/);
   assert.equal(repoUrl(site), 'https://gitlab.com/andrew-makar-personal-projects-group/brighton-cellar-gourmet');
   assert.equal(branchUrl(site, 'r1'), 'https://gitlab.com/andrew-makar-personal-projects-group/brighton-cellar-gourmet/-/tree/r1');
@@ -216,7 +216,7 @@ test('Cigars & More r1 is Client Demo 08 on GitLab, not yet deployed', () => {
   assert.match(site.summary, /Digital Humidor/);
   assert.match(site.summary, /not deployed/i);
   assert.match(site.hosting, /Not deployed/);
-  assert.equal(site.liveUrl, 'https://gitlab.com/andrew-makar-personal-projects-group/cigars-and-more-site');
+  assert.equal(site.liveUrl, 'https://cigars-and-more-preview.vercel.app');
   assert.equal(site.pinnedUrl, undefined);
   assert.equal(site.thumbnail, undefined);
   assert.equal(site.repo.host, 'gitlab');
@@ -267,11 +267,8 @@ test('Los Amigos Taqueria Brighton (Client Demo 12, Lane B) is a preview-only de
   assert.match(site.summary, /ChowNow/);
 });
 
-test('sites with nothing deployed are not framed; deployed previews are', () => {
-  const cigars = getClientSite('cigars-and-more');
-  assert.ok(cigars);
-  assert.equal(hasHostedPreview(cigars), false);
-  for (const slug of ['ensueno-skin-care', 'los-amigos-taqueria', 'little-pizza-king', 'kikis-laundromat', 'hippopo-kitchen', 'yk-mini-market', 'huntington-markets', 'brighton-cellar-gourmet', 'circle-tavern']) {
+test('deployed previews are framed, including the Cigars & More Vercel preview', () => {
+  for (const slug of ['cigars-and-more', 'ensueno-skin-care', 'los-amigos-taqueria', 'little-pizza-king', 'kikis-laundromat', 'hippopo-kitchen', 'yk-mini-market', 'huntington-markets', 'brighton-cellar-gourmet', 'circle-tavern']) {
     const site = getClientSite(slug);
     assert.ok(site);
     assert.equal(hasHostedPreview(site), true, slug);
