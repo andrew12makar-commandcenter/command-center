@@ -97,7 +97,7 @@ export const CLIENT_SITES: ClientSite[] = [
     summary: 'Preview-only fruit market site, revision r8: lower hero crop so the full storefront sign shows, with reduced motion zoom. Not on a custom domain.',
     stage: 'In review',
     liveUrl: 'https://r10.johnnyds-preview.pages.dev',
-    pinnedUrl: 'https://f0ba5452.johnnyds-preview.pages.dev',
+    pinnedUrl: 'https://ae878ee8.johnnyds-preview.pages.dev',
     hosting: 'Cloudflare Pages project johnnyds-preview (Andrew personal account)',
     repo: {
       host: 'gitlab',
