@@ -62,7 +62,7 @@ test("Johnny D's r10 is the current Client Demo and is not duplicated", () => {
   assert.equal(site.collection, 'demo');
   assert.equal(site.stage, 'In review');
   assert.equal(site.liveUrl, 'https://r10.johnnyds-preview.pages.dev');
-  assert.equal(site.pinnedUrl, 'https://f0ba5452.johnnyds-preview.pages.dev');
+  assert.equal(site.pinnedUrl, 'https://ae878ee8.johnnyds-preview.pages.dev');
   assert.equal(site.repo.host, 'gitlab');
   assert.equal(site.repo.name, 'johnnyds-site');
   assert.equal(site.repo.defaultBranch, 'r8');
