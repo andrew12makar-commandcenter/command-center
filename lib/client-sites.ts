@@ -96,7 +96,7 @@ export const CLIENT_SITES: ClientSite[] = [
     collection: 'demo',
     summary: 'Preview-only fruit market site, revision r8: lower hero crop so the full storefront sign shows, with reduced motion zoom. Not on a custom domain.',
     stage: 'In review',
-    liveUrl: 'https://r8.johnnyds-preview.pages.dev',
+    liveUrl: 'https://r10.johnnyds-preview.pages.dev',
     pinnedUrl: 'https://f0ba5452.johnnyds-preview.pages.dev',
     hosting: 'Cloudflare Pages project johnnyds-preview (Andrew personal account)',
     repo: {
@@ -253,7 +253,7 @@ export const CLIENT_SITES: ClientSite[] = [
     summary: 'Client Demo 06 (the brief asked for 05, which Oliveira already holds), pitch demo, preview only (r1, Nov 17). "The Cellar Experience": premium boutique-retail site on the 8B restaurant template, Cormorant Garamond + Inter on warm ivory, burgundy and olive. Hero, six collection tiles, a filterable and searchable catalog (10 everyday products seen on the merchant listings, photographed from Open Food Facts, plus wine, beer & cider and spirits collection cards; no prices or stock), editorial "A Good Find, Close to Home", atmosphere gallery and a click-to-load Pannellum 360° concept (Poly Haven Warm Bar cubemap from the full 8192 px source, labelled illustrative), scroll transitions that reverse when scrolling back up, Uber Eats and DoorDash ordering at merchant level from one config (platform chooser dialog; nothing is ordered on the site), saved list kept in the browser (not a cart), listed store hours with a Boston-time open status, call and directions. All photography is illustrative (Unsplash, Open Food Facts CC BY-SA, Poly Haven CC0); no real store photos yet. Owner to confirm: hours, wordmark, photo shoot or 360° capture, catalog, copy. Not on a custom domain.',
     stage: 'In review',
     liveUrl: 'https://r1.brighton-cellar-gourmet-preview.pages.dev',
-    pinnedUrl: 'https://e2752fc5.brighton-cellar-gourmet-preview.pages.dev',
+    pinnedUrl: 'https://0f567265.brighton-cellar-gourmet-preview.pages.dev',
     hosting: 'Cloudflare Pages project brighton-cellar-gourmet-preview (Andrew personal account), preview branch r1 only (no production deployment), noindex. Not behind Cloudflare Access: the link is unlisted but open.',
     thumbnail: { src: '/client-sites/brighton-cellar-gourmet.jpg', alt: 'Brighton Cellar & Gourmet preview: wine-shelf hero with the name, Explore the Collection and Order Online buttons', width: 1200, height: 750 },
     repo: {
@@ -312,7 +312,7 @@ export const CLIENT_SITES: ClientSite[] = [
     collection: 'demo',
     summary: 'Client Demo 08, Digital Humidor demo, preview only (r1). A static, dependency-free demonstration site for Cigars & More: hero, The Store, a Digital Humidor with six interior views, an interior gallery, and a Visit section. Not deployed; owner approval is required before any preview host is set up, so this card has no Pages URL yet. Real store photos and videos (IMG_2013.jpg to IMG_2021.mov) are not in the repo yet — every photo spot shows a labeled Photo pending panel. Address, hours and phone are null in site/business.js until the verified brief arrives (shown as Pending verification). QA 98/98 with pending media. Source repo is the private GitLab project cigars-and-more-site, branch r1 @ 6ff5134b. Originally built in GitHub command-center on branch claude/cigars-more-storefront-ggh2sl @ 388cc35. Not on a custom domain.',
     stage: 'In build',
-    liveUrl: 'https://gitlab.com/andrew-makar-personal-projects-group/cigars-and-more-site',
+    liveUrl: 'https://cigars-and-more-preview.vercel.app',
     hosting: 'Not deployed. Owner approval is required before any Cloudflare Pages (or other) preview. Source is the private GitLab project cigars-and-more-site, branch r1.',
     repo: {
       host: 'gitlab',
@@ -400,7 +400,7 @@ export const CLIENT_SITES: ClientSite[] = [
     summary: 'Client Demo 16 (Lane B), pitch demo, preview only (r1, Nov 25). Concept for a shop that already runs lpkbrighton.com plus a second Slice storefront, keeping its menu facts and its own Toast ordering. Flour cream, tomato red and oven-char with heavy slab type and a checkerboard plate. Hero with Order online, Call and Directions; a searchable menu of 148 dishes in 8 sections with small, large and 22-inch sizes; a party tray planner built from the shop’s catering guide (half tray 6–10, full 12–16, two days’ notice) with a live ticket, earliest date and copy-to-clipboard; a Greek kitchen section; hours with a Boston-time open status that knows the yearly closures (Thanksgiving, Christmas, Orthodox Easter). Order buttons open the shop’s Toast page; catering is by phone; no prices shown (Toast and Slice disagree). Scroll-driven transitions, hero included, look the same scrolling down and up. Three Unsplash photos, all captioned illustrative; no logo. Owner to confirm: which website and phone, prices, the “2731” address prefix, lunchbox special. Not on a custom domain.',
     stage: 'In review',
     liveUrl: 'https://r1.little-pizza-king-preview.pages.dev',
-    pinnedUrl: 'https://dafe419c.little-pizza-king-preview.pages.dev',
+    pinnedUrl: 'https://b7ab4173.little-pizza-king-preview.pages.dev',
     hosting: 'Cloudflare Pages project little-pizza-king-preview (Andrew personal account), preview branch r1 only (no production deployment), noindex. Not behind Cloudflare Access: the link is unlisted but open.',
     thumbnail: { src: '/client-sites/little-pizza-king.jpg', alt: 'Little Pizza King preview: cream hero with the name in red slab type, Order online, Call and Directions buttons, and an illustrative pizza on a checkerboard plate', width: 1200, height: 750 },
     repo: {
