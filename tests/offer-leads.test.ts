@@ -124,3 +124,11 @@ test('open-data rows: not callable until kept, and kept needs an online confirma
  assert.equal(ok.tier,'A');
  assert.deepEqual(ok.problems,[]);
 });
+
+test('prepared offer rows stay off the call sheet until the local evidence check passes', () => {
+ const prepared={...phoneRow,need_1:'Phone follow-up discovery signal',next_action:'call'};
+ assert.equal(evaluateOfferRow(raw(prepared),NOW)!.tier,'review');
+ assert.equal(evaluateOfferRow(raw({...prepared,morning_check:'CHECK'}),NOW)!.tier,'review');
+ assert.equal(evaluateOfferRow(raw({...prepared,morning_check:'PASS'}),NOW)!.tier,'A');
+ assert.equal(evaluateOfferRow(raw({...prepared,morning_check:'PASS',next_action:'hold'}),NOW)!.tier,'review');
+});

@@ -45,7 +45,7 @@ export function offerOf(raw:Raw):Offer|null{
 // Values the prompts use as fake examples. Seeing them means a bot copied the template.
 const EXAMPLE=/\.test\b|\(\d{3}\)\s*555-01\d\d|\b555-01\d\d\b|example\.(com|org)/i;
 /** How a verification bot confirmed an open-data business online in its own run. */
-export const IDENTITY_CHECKS=['website_match','booking_profile_match','phone_search_match','facebook_phone_match','directory_match'];
+export const IDENTITY_CHECKS=['website_match','booking_profile_match','phone_search_match','facebook_phone_match','directory_match','instagram_profile_match'];
 /** Confirmations that show the business exists but not that the business itself publishes the details: Tier B at most. */
 const THIRD_PARTY_IDENTITY=['directory_match','phone_search_match'];
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -126,7 +126,11 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
  const confirmedNeeds=needs.length-dataOnly;
  if(needs.length&&!confirmedNeeds)problems.push('Every need rests on open data only; nothing was confirmed on a page.');
  const thirdParty=fromOpenData&&THIRD_PARTY_IDENTITY.includes(identity);
- const tier:Tier=copied||rejected||unverifiedCandidate||(event?.expired)?'review':
+ const prepared = val(raw,'notes')?.includes('[three-offer-v5]')
+  || needs.some(n=>['Phone follow-up discovery signal','Repeat-visit discovery signal','Confirmed upcoming paid event'].includes(n.label));
+ const pendingMorningCheck = prepared && (val(raw,'morningcheck')!=='PASS' || val(raw,'nextaction')!=='call' || (offer==='event_promotion'&&!eventOk));
+ if(pendingMorningCheck)problems.push('Keep this lead out of the call sheet until it passes the morning check.');
+ const tier:Tier=copied||rejected||unverifiedCandidate||pendingMorningCheck||(event?.expired)?'review':
   needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk&&!thirdParty?'A':
   confirmedNeeds>=1&&reachable&&(!event||!event.expired)?'B':'review';
  const botTier=val(raw,'tier');
