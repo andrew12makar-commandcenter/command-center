@@ -1,0 +1,25 @@
+{
+  "as_of": "2026-11-30",
+  "through": "2027-01-31",
+  "target": 200,
+  "candidates": 200,
+  "listed_venues": 137,
+  "listed_organizers": 39,
+  "distinct_in_window": 506,
+  "public_fetches": 57,
+  "successful_fetches": 56,
+  "paid_api_calls": 0,
+  "by_source": {
+    "Eventbrite": 19,
+    "Posh": 23,
+    "Wicked Boston Events": 158
+  },
+  "index_status": {
+    "https://www.eventbrite.com/d/ma--boston/events/": "200",
+    "https://posh.vip/discover/party/boston": "200",
+    "https://www.reddit.com/r/boston/comments/1y8lxoy/things_to_do_in_boston_cambridge_somerville_this/": "403",
+    "https://www.wickedbostonevents.com/things-to-do/november/": "200",
+    "https://www.wickedbostonevents.com/things-to-do/december/": "200",
+    "https://www.wickedbostonevents.com/things-to-do/january/": "200"
+  }
+}

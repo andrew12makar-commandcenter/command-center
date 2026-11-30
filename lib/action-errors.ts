@@ -2,7 +2,7 @@
 // instead of replacing the page with an error screen.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function safeQueueReturn(raw:string):string{
- return raw.startsWith('/app/leads/import')&&!raw.startsWith('//')?raw:'/app/leads/import';
+ return (raw.startsWith('/app/leads/import')||raw.startsWith('/app/leads/offers'))&&!raw.startsWith('//')?raw:'/app/leads/import';
 }
 export function errorReturnUrl(returnTo:string,rowId:string,message:string):string{
  const url=new URL(safeQueueReturn(returnTo),'http://local');

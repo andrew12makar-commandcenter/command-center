@@ -12,7 +12,9 @@ import {
   ListChecks,
   PanelsTopLeft,
   PlayCircle,
+  PhoneCall,
   Presentation,
+  Rocket,
   ScanSearch,
   Target,
   Upload,
@@ -23,6 +25,14 @@ const sections = [
     title: 'Jarvis COO',
     icon: LayoutDashboard,
     links: [{ href: '/app', label: 'Operating home', icon: LayoutDashboard }],
+  },
+  {
+    title: 'Three-Way Scaled Business',
+    icon: Rocket,
+    links: [
+      { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
+      { href: '/app/leads/offers/generator', label: 'Lead Intake', icon: PhoneCall },
+    ],
   },
   {
     title: 'Lead Engine',
@@ -45,7 +55,6 @@ const sections = [
       { href: '/app/intelligence', label: 'Website Intelligence', icon: Activity },
       { href: '/app/demos', label: 'Demo Studio', icon: PanelsTopLeft },
       { href: '/app/client-sites', label: 'Client Builds & Demos', icon: Globe },
-      { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
     ],
   },
   {
@@ -60,7 +69,7 @@ const sections = [
 
 function isCurrentPath(pathname: string, href: string) {
   if (href === '/app') return pathname === href;
-  if (href === '/app/leads') return pathname === href || pathname.startsWith('/app/leads/') && pathname !== '/app/leads/shortlist' && pathname !== '/app/leads/import';
+  if (href === '/app/leads') return pathname === href || pathname.startsWith('/app/leads/') && pathname !== '/app/leads/shortlist' && pathname !== '/app/leads/import' && !pathname.startsWith('/app/leads/offers/');
   return pathname === href || pathname.startsWith(href + '/');
 }
 

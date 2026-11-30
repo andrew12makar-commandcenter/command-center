@@ -1,0 +1,30 @@
+Verify the attached Event Promotion research batch. Process rows in CSV order.
+Return the first five rows as a dry run. Continue from the next row upon request.
+
+1. Open event_url and confirm the title, future date, location and public status.
+   A directory or ticket platform provides discovery. Confirm the event on an
+   organizer-controlled site or a permanent organizer Instagram post. Verify the
+   Instagram handle through the organizer's official site or contact listing.
+2. Identify who owns promotion decisions. A venue and a promoter can be
+   different businesses. Open the organizer's contact or location page. Call
+   readiness requires a publicly listed voice number that matches the organizer
+   and its address. Record the URL and the check time in Eastern Time. Flag a
+   different location, conflicting number, text-only number or missing source.
+3. Compare the exact event's public promotion and ticket paths. Look for a
+   broken ticket link, DM reservations, phone or email reservations, in-person
+   registration, a downloadable registration form, sponsor/vendor information
+   available on request, or missing details with a clear registration or sponsor
+   objective. Save a short exact quote or HTTP result and its URL. Check if an
+   equivalent working path already handles that same action. A dedicated page
+   can help with VIP or vendor conversion when general admission already works.
+4. Mark the result held until the Command Center verifier approves it. Use a
+   specific reason, such as expired, listing only, organizer unverified, phone
+   missing, text only, no documented gap, or equivalent working route. Do not
+   guess at ownership or put an accessible ticket link down as broken.
+5. For a complete evidence packet, draft a short call opener tied to the
+   event and cited gap. Include a discovery question, a one-sentence proposed
+   improvement, a meeting close and voicemail. Use a person's name only if the
+   organizer's public source explicitly confirms their current role.
+
+Return CSV with one row per input event. Use these columns exactly:
+event_url,event_title,event_date,organizer,organizer_event_url,contact_page_url,public_business_phone,phone_checked_at_et,promotion_gap,gap_evidence,gap_url,public_owner_name,public_owner_role,owner_source_url,status,hold_reason,full_call_script
