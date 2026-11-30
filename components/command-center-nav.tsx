@@ -12,7 +12,9 @@ import {
   ListChecks,
   PanelsTopLeft,
   PlayCircle,
+  PhoneCall,
   Presentation,
+  Rocket,
   ScanSearch,
   Target,
   Upload,
@@ -25,6 +27,14 @@ const sections = [
     links: [{ href: '/app', label: 'Operating home', icon: LayoutDashboard }],
   },
   {
+    title: 'Three-Way Scaled Business',
+    icon: Rocket,
+    links: [
+      { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
+      { href: '/app/leads/offers/generator', label: 'Lead Intake', icon: PhoneCall },
+    ],
+  },
+  {
     title: 'Lead Engine',
     icon: Target,
     links: [
@@ -34,7 +44,6 @@ const sections = [
       { href: '/app/discovery/government-map', label: 'Government map', icon: ScanSearch },
       { href: '/app/discovery/overture', label: 'Market map', icon: ScanSearch },
       { href: '/app/leads/import', label: 'Lead intake', icon: Upload },
-      { href: '/app/leads/offers/generator', label: 'Lead call lists', icon: ListChecks },
       { href: '/app/opportunities', label: 'Opportunity Board', icon: ArrowUpRight },
       { href: '/app/rehearsal', label: 'Intake rehearsal', icon: PlayCircle },
     ],
@@ -46,7 +55,6 @@ const sections = [
       { href: '/app/intelligence', label: 'Website Intelligence', icon: Activity },
       { href: '/app/demos', label: 'Demo Studio', icon: PanelsTopLeft },
       { href: '/app/client-sites', label: 'Client Builds & Demos', icon: Globe },
-      { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
     ],
   },
   {

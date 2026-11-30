@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
  outputFileTracingIncludes: {
   '/app/leads/offers/generator': [
    './docs/three-offer-leads/final/*-import.csv',
+   './docs/three-offer-leads/final/event-intake.csv',
   ],
  },
  // Bounded private Lighthouse JSON uploads (< 8 MB in server action).

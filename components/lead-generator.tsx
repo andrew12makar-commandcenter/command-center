@@ -6,7 +6,7 @@ import {parseCsv} from '@/lib/csv';
 import {offerLabels, type Offer} from '@/lib/offer-leads';
 import {offerSetupGuides} from '@/lib/offer-setup-guides';
 
-type Files = {offer: Offer; ready: string};
+type Files = {offer: Offer; ready: string; discovered?: string};
 const PAGE_SIZE = 15;
 
 function download(content: string, filename: string) {
@@ -25,7 +25,9 @@ export default function LeadGenerator({files}: {files: Files[]}) {
   const [copyStatus, setCopyStatus] = useState('');
   const lists = useMemo(() => files.map(file => {
     const [headers = [], ...rows] = parseCsv(file.ready);
-    return {...file, leads: rows.map(row => Object.fromEntries(headers.map((key, i) => [key, row[i] ?? ''])))};
+    const [dHeaders = [], ...dRows] = file.discovered ? parseCsv(file.discovered) : [];
+    return {...file, leads: rows.map(row => Object.fromEntries(headers.map((key, i) => [key, row[i] ?? '']))),
+      events: dRows.map(row => Object.fromEntries(dHeaders.map((key, i) => [key, row[i] ?? ''])))};
   }), [files]);
   const current = lists.find(file => file.offer === offer)!;
   const term = search.trim().toLowerCase();
@@ -35,13 +37,15 @@ export default function LeadGenerator({files}: {files: Files[]}) {
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
   return <main className="mx-auto max-w-6xl">
-    <h1 className="mt-2 text-4xl font-semibold">Lead call lists</h1>
+    <p className="kicker">Three-Way Scaled Business</p>
+    <h1 className="mt-2 text-4xl font-semibold">Lead Intake</h1>
+    <p className="muted mt-2 text-sm">Verified call lists for Missed-Call Recovery, Customer Retention and Event Promotion, saved in the repo so they can&apos;t be lost.</p>
     <nav aria-label="Business offers" className="mt-6 grid gap-3 sm:grid-cols-3">
       {lists.map(file => <button type="button" key={file.offer} aria-pressed={file.offer === offer}
         onClick={() => {setOffer(file.offer);setSearch('');setPage(0);}}
         className={`panel cursor-pointer p-4 text-left ${file.offer === offer ? 'ring-1 ring-cyan-300' : ''}`}>
         <span className="font-semibold">{offerLabels[file.offer]}</span>
-        <span className="muted mt-2 block text-xs">{file.leads.length} ready to call</span>
+        <span className="muted mt-2 block text-xs">{file.leads.length} ready to call{file.events.length ? ` · ${file.events.length} events discovered` : ''}</span>
       </button>)}
     </nav>
     <section aria-label="ChatGPT setup guides" className="mt-4 grid items-start gap-3 sm:grid-cols-2">
@@ -107,6 +111,21 @@ export default function LeadGenerator({files}: {files: Files[]}) {
           </tr>)}</tbody>
         </table>
       </div> : <p className="muted mt-4 text-sm">{search.trim() ? 'No matching leads.' : 'No verified leads ready to call yet.'}</p>}
+      {current.events.length > 0 && <div className="mt-6">
+        <h3 className="font-semibold">Discovered upcoming events ({current.events.length})</h3>
+        <p className="muted mt-1 text-xs">Found by the event discovery run. Not yet phone-verified: confirm the organizer&apos;s number before calling.</p>
+        <div className="mt-3 max-h-[32rem] overflow-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="muted"><tr><th className="p-2">Event</th><th className="p-2">Date</th><th className="p-2">Venue / organizer</th></tr></thead>
+            <tbody>{current.events.filter(e => !term || [e.title, e.venue, e.organizer].some(v => v?.toLowerCase().includes(term)))
+              .map((e, i) => <tr key={i} className="border-t border-[#243745] align-top">
+              <td className="p-2">{/^https?:\/\//i.test(e.event_url) ? <a className="text-cyan-300 underline" href={e.event_url} target="_blank" rel="noreferrer">{e.title}</a> : e.title}</td>
+              <td className="whitespace-nowrap p-2">{e.date}</td>
+              <td className="p-2">{e.venue}{e.organizer && e.organizer !== e.venue ? ` · ${e.organizer}` : ''}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </div>}
       {filtered.length > PAGE_SIZE && <div className="muted mt-4 flex flex-wrap items-center gap-3 text-xs">
         <span>{start + 1}–{start + visible.length} of {filtered.length}</span>
         <button type="button" className="btn" disabled={!page} onClick={() => setPage(page-1)}>Previous</button>
