@@ -71,13 +71,14 @@ class PublicRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url):
+def fetch(url, page=None):
     try:
         require_public(url)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicRedirects)
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with opener.open(request, timeout=9) as response:
-            page = Page()
+            if page is None:
+                page = Page()
             page.feed(response.read(3_000_000).decode("utf-8", "replace"))
             links = list(dict.fromkeys(urllib.parse.urljoin(response.url, v) for v in page.links
                                        if v and not v.startswith("#")))

@@ -64,3 +64,18 @@ Event batches accept free and paid events with one documented reason to call. Ti
 ## Live event back-test and northern phone expansion
 
 The current ready list totals **475**, with **231 missed-call and 244 retention**. This supersedes the earlier 428-row snapshot described above. The revised event screen processed the 906-venue queue and produced zero callable event prospects. The [live audit](results/live-event-v7/README.md) has the venue, ticket and northern phone dispositions.
+
+## Upcoming events in Event Promotion
+
+Open Lead list generator → Event Promotion → Upcoming events. This view contains dated event candidates with links to the exact listing or the listing's calendar, the listed venue, and the organizer name when the source provides one. Download the research CSV and the matching event verification instructions from this view. The existing venue-based queue and checked call sheet have their own controls.
+
+Regenerate the snapshot from the repository root with the local date of the run.
+
+```sh
+python3 docs/three-offer-leads/final/tools/collect_event_intake.py \
+  --as-of 2026-11-30 --output docs/three-offer-leads/final
+```
+
+The November 30 run surfaced 200 research candidates through January 31. The metrics file records source counts, distinct listed venues and named organizers, and successful public page reads. The collector counts public requests and uses zero paid API calls. It consolidates repeated title and venue pairs and caps each listed venue at four rows. A listing may link to a shared venue calendar, which still needs to be matched against the exact event. Reddit's direct page returned HTTP 403. The local calendar that surfaced through the Reddit research supplied most of the discovery volume.
+
+A follow-up spot-check opened 25 calendar picks on individual source links. Twenty-one loaded and 13 reproduced the exact listed title. The spot-check reproduced zero supported promotion phrases near those titles. Reunion BBQ's published location and phone match its event, and it already links to a ticketing route that needs to be checked for VIP coverage. Boston VIP List publishes its own promoter number and separate Norwood address. Its event-specific VIP path needs confirmation. BVD Boston's listing explicitly labels the advertised number for text. These remain research candidates, and the checked event dial list remains empty.
