@@ -60,3 +60,7 @@ See [the expansion and phone audit](results/expansion-audit.md) for the current 
 ## Event promotion criteria
 
 Event batches accept free and paid events with one documented reason to call. Tier A covers outbound registration friction. Tier B covers forms, sponsorship or vendor packet access, and explicitly pending details tied to an audience, registration or sponsorship objective. See [qualification and spot checks](results/event-qualification-v7.md).
+
+## Live event back-test and northern phone expansion
+
+The current ready list totals **475**, with **231 missed-call and 244 retention**. This supersedes the earlier 428-row snapshot described above. The revised event screen processed the 906-venue queue and produced zero callable event prospects. The [live audit](results/live-event-v7/README.md) has the venue, ticket and northern phone dispositions.
