@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Build the three offer candidate lists from open data (no API keys, no cost).
 //
-//   node --experimental-strip-types scripts/offer-candidates.mjs [--parquet <cached Overture places file>] [--out <dir>]
+//   node --experimental-strip-types scripts/offer-candidates.mjs [--parquet <cached Overture places file>] [--out <dir>] [--suppress <csv>] [--priority <csv>]
+//
+// --suppress: a CSV of businesses Andrew already works (any columns; a "phone" column and/or a
+// "business_name"/"name" column, optionally "street"). Matching rows are left out.
+// --priority: a CSV of business_name, street, offer (Andrew's own picks). Found rows go first in that offer's list.
 //
 // Run `npm run discover:overture -- --ring 2` first: it caches the Overture
 // places for Greater Boston under .local-discovery/cache/. This script reads that
@@ -78,6 +82,30 @@ try{
  console.log(`Boston Licensing Board: ${licenses.size} licensed premises with a phone`);
 }catch(e){console.log('Boston licensing data unavailable, continuing without it: '+e.message);}
 
+// Andrew's existing prospects: never hand them to a bot. Matched on phone digits, on the
+// normalized name, or on street number + street name together with the first word of the name.
+const nameKey=n=>String(n??'').toLowerCase().replace(/&/g,' and ').replace(/\b(the|inc|llc|co|corp|company|ltd|and)\b/g,'').replace(/[^a-z0-9]/g,'');
+const streetKey=s=>{const m=String(s??'').toLowerCase().match(/^(\d+)[a-z]?\s+(?:[nsew]\.?\s+)?([a-z]+)/);return m?m[1]+' '+m[2]:'';};
+const firstWord=n=>(String(n??'').toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).find(w=>w.length>2&&!['the','and'].includes(w))??'');
+const sameBusiness=(p,e)=>(e.name&&nameKey(p.name)===nameKey(e.name))||
+ (e.street&&streetKey(p.street)===streetKey(e.street)&&firstWord(e.name)&&String(p.name).toLowerCase().includes(firstWord(e.name)));
+const readList=async f=>{const rows=parseCsv(await (await import('node:fs/promises')).readFile(resolve(f),'utf8'));const h=rows[0].map(normalizedHeader);
+ const at=k=>h.findIndex(x=>k.includes(x));
+ return rows.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>({name:r[at(['businessname','name','business','company'])]??'',street:r[at(['street','address'])]??'',
+  phone:phoneDigits(r[at(['phone'])]),offer:r[at(['offer'])]??''}));};
+const suppressList=opt('--suppress')?await readList(opt('--suppress')):[];
+if(suppressList.length)console.log(`Suppression list: ${suppressList.length} businesses`);
+const suppressed=p=>suppressList.some(e=>(e.phone&&e.phone===phoneDigits(p.phones?.[0]))||sameBusiness(p,e));
+// Andrew's own lead-generator picks that fit an offer: matched in the whole Overture pull
+// (any category) and placed at the top of that offer's list.
+const priorityList=opt('--priority')?await readList(opt('--priority')):[];
+const priorityFound=[],priorityMissing=[];
+for(const e of priorityList){
+ const p=all.find(x=>x.lat>=BBOX.south-0.05&&x.lat<=BBOX.north+0.05&&x.lon>=BBOX.west-0.05&&x.lon<=BBOX.east+0.05&&sameBusiness(x,e));
+ if(p)priorityFound.push({p,offer:e.offer,listed:e.name});else priorityMissing.push(e.name);
+}
+if(priorityList.length)console.log(`Priority list: ${priorityFound.length} of ${priorityList.length} found in open data; not found: ${priorityMissing.join('; ')||'none'}`);
+
 await mkdir(out,{recursive:true});
 const checkedAt=new Date().toISOString().slice(0,10);
 const csvCell=v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';};
@@ -86,15 +114,26 @@ for(const offer of Object.keys(OFFER_CATEGORIES)){
  const excluded={};const kept=[];
  const suspicious=suspiciousPhoneBlocks(pool.filter(p=>offerForCategory(p.category)===offer));
  for(const p of pool.filter(p=>offerForCategory(p.category)===offer)){
-  const why=exclusionReason(p,counts,suspicious);
+  const why=suppressed(p)?'suppressed':exclusionReason(p,counts,suspicious);
   if(why){excluded[why]=(excluded[why]??0)+1;continue;}
   kept.push(p);
  }
- const seen=new Set();
- const rows=kept.map(p=>buildCandidateRow(p,offer,{corroboration:{osm,licenses,licensesByName},counts,release,checkedAt,index:0}))
+ const prio=[];
+ for(const {p,offer:o,listed} of priorityFound.filter(x=>x.offer===offer)){
+  const why=suppressed(p)?'suppressed':exclusionReason(p,counts,new Set());
+  // Andrew already vetted these: keep them despite low data confidence, a brand tag or a shared name
+  // (the bot still checks franchises). Closed, out-of-area, no phone and suppressed still drop them.
+  if(why&&!['multi_location','low_confidence','brand','not_a_service_business'].includes(why)){console.log(`  priority ${listed}: left out (${why})`);continue;}
+  const r=buildCandidateRow(p,offer,{corroboration:{osm,licenses,licensesByName},counts,release,checkedAt,index:0});
+  r.notes=[`On Andrew's lead-generator list (${listed})`,why==='multi_location'?'same name has 2+ phones in the data: check locations':why==='brand'?'tagged with a brand in the data: check franchise':'',r.notes].filter(Boolean).join('; ');
+  prio.push(r);
+ }
+ const prioIds=new Set(prio.map(r=>r.overture_id));
+ const seen=new Set(prio.map(r=>phoneDigits(r.phone)));
+ const rows=kept.filter(p=>!prioIds.has(p.id)).map(p=>buildCandidateRow(p,offer,{corroboration:{osm,licenses,licensesByName},counts,release,checkedAt,index:0}))
   .filter(r=>{const k=phoneDigits(r.phone);if(seen.has(k))return false;seen.add(k);return true;}) // one row per phone number
   .sort((a,b)=>candidatePriority(b)-candidatePriority(a));
- const ordered=interleave(rows);rows.splice(0,rows.length,...ordered);
+ const ordered=[...prio,...interleave(rows)];rows.splice(0,rows.length,...ordered);
  rows.forEach((r,i)=>{r.lead_id=r.lead_id.replace(/-\d+$/,'-'+String(i+1).padStart(3,'0'));});
  const header=Object.keys(rows[0]??{});
  for(let part=0;part*500<rows.length;part++){

@@ -23,7 +23,7 @@ The generator pre-filled some needs with quotes that start with `data:`. Step 3 
 
 ### Category words for the opener
 
-plumbing → plumbing · hvac_service → heating and cooling · electrician → electrical work · garage_door_service → garage doors · key_and_locksmith → locksmith work · roofing → roofing · appliance_repair_service → appliance repair · water_heater_installation_repair → water heaters · carpet_cleaning → carpet cleaning · septic_services → septic service · handyman → handyman work. If `business_name` names a different trade than `category`, use the trade in the name.
+plumbing → plumbing · hvac_service → heating and cooling · electrician → electrical work · garage_door_service → garage doors · key_and_locksmith → locksmith work · roofing → roofing · appliance_repair_service → appliance repair · water_heater_installation_repair → water heaters · carpet_cleaning → carpet cleaning · septic_services → septic service · handyman → handyman work · auto_body_shop → auto body work · automotive_repair or automotive_service → auto repair. If `business_name` names a different trade than `category`, use the trade in the name.
 
 ### Opener templates
 

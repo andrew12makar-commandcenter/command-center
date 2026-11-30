@@ -52,6 +52,9 @@ export function townOf(city:string|null,postcode:string|null):string{
 }
 const normName=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const SOCIAL=/facebook\.com|instagram\.com/i;
+// Hosts seen in Overture's website field that are searches, directories or listings, not the business's own site.
+const NOT_OWN_SITE=/(^|\.)(google\.[a-z.]+|hub\.biz|trustthisbiz\.com|onbizmap\.com|groupon\.com|yelp\.com|mapquest\.com|yellowpages\.com|manta\.com|bizapedia\.com|chamberofcommerce\.com|nextdoor\.com|business\.site|linktr\.ee)$/i;
+const ownSite=(u:string)=>{try{return !NOT_OWN_SITE.test(new URL(u).hostname);}catch{return false;}};
 
 /** Locations per normalized name across the whole data pull: distinct phone numbers under one name (chains show up as >1). */
 export function locationCounts(places:OverturePlace[]):Map<string,number>{
@@ -107,7 +110,7 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
  const phone=formatPhone(p.phones?.[0]);
  const digits=phoneDigits(phone);
  // Only a business's own site counts; directories, review sites and ordering pages don't.
- const website=(p.websites??[]).find(u=>!SOCIAL.test(u)&&classifyWebPresence(u).kind==='website')??'';
+ const website=(p.websites??[]).find(u=>!SOCIAL.test(u)&&ownSite(u)&&classifyWebPresence(u).kind==='website')??'';
  const socials=[...(p.socials??[]),...(p.websites??[]).filter(u=>SOCIAL.test(u))];
  const meta=p.datasets.find(d=>d.dataset==='meta'&&d.recordId);
  const facebook=socials.find(u=>/facebook\.com/i.test(u))??(meta?`https://www.facebook.com/${meta.recordId}`:'');

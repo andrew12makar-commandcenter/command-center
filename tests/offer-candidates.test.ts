@@ -108,3 +108,10 @@ test('a shared switchboard at one address is not treated as a fake listing', () 
  const ps=['Dr A','Dr B','Dr C'].map((n,i)=>place({id:String(i),name:n,street:'800 Huntington Ave',phones:['+1617573320'+i]}));
  assert.equal(suspiciousPhoneBlocks(ps).size,0);
 });
+
+test('search, directory and listing URLs in the website field are not the business own site', () => {
+ for(const u of ['http://www.google.com/search?q=brighton+barbers','https://brighton-nails.hub.biz/','https://www.trustthisbiz.com/x']){
+  assert.equal(buildCandidateRow(place({websites:[u]}),'customer_retention',ctx()).website,'',u);
+ }
+ assert.equal(buildCandidateRow(place({websites:['https://realbarber.com']}),'customer_retention',ctx()).website,'https://realbarber.com');
+});
