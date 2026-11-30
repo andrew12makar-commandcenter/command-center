@@ -100,13 +100,20 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
    ticketUrl:httpUrl(val(raw,'ticketurl'))};
  }
 
+ // Evidence the open-data generator wrote ("data: …") is a lead, not a confirmation:
+ // Tier A needs both needs confirmed in the verification run (a quote or "observed:").
+ const dataOnly=needs.filter(n=>/^data:/i.test(n.quote)).length;
+ if(dataOnly)problems.push(dataOnly+' need(s) still rest on open data only, not on a page checked in verification.');
  const eventOk=!event||(!event.expired&&event.daysUntil!==null&&event.daysUntil>=14&&!problems.some(p=>p.startsWith('Weekday')));
  const copied=problems.some(p=>p.startsWith('Contains the prompt'));
  const reachable=phoneDialable||(offer==='event_promotion'&&Boolean(val(raw,'email')));
  const rejected=val(raw,'rejectreason');
+ // Rows from the open-data candidate lists must pass the verification pass first.
+ const unverifiedCandidate=val(raw,'sourcetype')==='overture'&&val(raw,'verifystatus')!=='kept'&&!rejected;
+ if(unverifiedCandidate)problems.push('Candidate from open data that has not been verified yet. Run the verification bot first.');
  if(rejected)problems.push('Rejected in verification: '+rejected+'.');
- const tier:Tier=copied||rejected||(event?.expired)?'review':
-  needs.length>=2&&phoneVerified&&eventOk?'A':
+ const tier:Tier=copied||rejected||unverifiedCandidate||(event?.expired)?'review':
+  needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk?'A':
   needs.length>=1&&reachable&&(!event||!event.expired)?'B':'review';
  const botTier=val(raw,'tier');
  if(botTier&&['A','B'].includes(botTier.toUpperCase())&&botTier.toUpperCase()!==tier)

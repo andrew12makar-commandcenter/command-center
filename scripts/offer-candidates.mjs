@@ -12,7 +12,7 @@ import {mkdir,writeFile,readdir} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {DuckDBInstance} from '@duckdb/node-api';
-import {OFFER_CATEGORIES,buildCandidateRow,candidatePriority,exclusionReason,locationCounts,offerForCategory,phoneDigits} from '../lib/offer-candidates.ts';
+import {OFFER_CATEGORIES,buildCandidateRow,candidatePriority,exclusionReason,interleave,locationCounts,suspiciousPhoneBlocks,offerForCategory,phoneDigits} from '../lib/offer-candidates.ts';
 import {parseCsv,normalizedHeader} from '../lib/csv.ts';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -84,8 +84,9 @@ const csvCell=v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s
 const summary={release,places:all.length,offerPool:pool.length,osmPhones:osm.size,licensedPremises:licenses.size,offers:{}};
 for(const offer of Object.keys(OFFER_CATEGORIES)){
  const excluded={};const kept=[];
+ const suspicious=suspiciousPhoneBlocks(pool.filter(p=>offerForCategory(p.category)===offer));
  for(const p of pool.filter(p=>offerForCategory(p.category)===offer)){
-  const why=exclusionReason(p,counts);
+  const why=exclusionReason(p,counts,suspicious);
   if(why){excluded[why]=(excluded[why]??0)+1;continue;}
   kept.push(p);
  }
@@ -93,6 +94,7 @@ for(const offer of Object.keys(OFFER_CATEGORIES)){
  const rows=kept.map(p=>buildCandidateRow(p,offer,{corroboration:{osm,licenses,licensesByName},counts,release,checkedAt,index:0}))
   .filter(r=>{const k=phoneDigits(r.phone);if(seen.has(k))return false;seen.add(k);return true;}) // one row per phone number
   .sort((a,b)=>candidatePriority(b)-candidatePriority(a));
+ const ordered=interleave(rows);rows.splice(0,rows.length,...ordered);
  rows.forEach((r,i)=>{r.lead_id=r.lead_id.replace(/-\d+$/,'-'+String(i+1).padStart(3,'0'));});
  const header=Object.keys(rows[0]??{});
  for(let part=0;part*500<rows.length;part++){
