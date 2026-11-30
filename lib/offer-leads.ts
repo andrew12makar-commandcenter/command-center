@@ -16,7 +16,7 @@ export const offerPricing:Record<Offer,string>={
  event_promotion:'$1,000 one event page · ads, ticket fees and updates extra'};
 export type Tier='A'|'B'|'review';
 export type OfferRow={
- offer:Offer;leadId:string|null;tier:Tier;botTier:string|null;botScore:number|null;
+ offer:Offer;rejected:string|null;leadId:string|null;tier:Tier;botTier:string|null;botScore:number|null;
  needs:{label:string;quote:string;url:string}[];phoneVerified:boolean;
  phone:string|null;phoneSourceUrl:string|null;callWindowEt:string|null;timezone:string|null;
  opener:string|null;ownerQuestion:string|null;
@@ -69,8 +69,15 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
   if(quote&&quote.split(/\s+/).length>40)problems.push('Need '+n+' quote is over 40 words; a quote should be short and exact.');
  }
  const phone=val(raw,'phone'),phoneSourceUrl=httpUrl(val(raw,'phonesourceurl'));
- const phoneVerified=Boolean(phone&&phoneSourceUrl&&phone.replace(/\D/g,'').length>=10);
- if(phone&&!phoneSourceUrl)problems.push('Phone has no source page, so it is not verified.');
+ const tenDigits=Boolean(phone&&phone.replace(/\D/g,'').length>=10);
+ // Levels: first_party_page (phone seen on the business's own page), two_sources
+ // (open-data record plus an independent match such as OpenStreetMap or a city license),
+ // dataset_only (one open-data record). Only the first two can make Tier A.
+ const level=(val(raw,'phoneverification')||'').toLowerCase();
+ const phoneVerified=tenDigits&&(Boolean(phoneSourceUrl)||level==='two_sources'||level==='first_party_page');
+ const phoneDialable=tenDigits&&(phoneVerified||level==='dataset_only');
+ if(phone&&!phoneSourceUrl&&!level)problems.push('Phone has no source page, so it is not verified.');
+ if(level==='dataset_only'&&!phoneSourceUrl)problems.push('Phone comes from one open-data record only; confirm it on the call.');
  if(val(raw,'phoneconflict')==='yes')problems.push('Sources disagree on the phone number; confirm before dialing.');
  const allText=Object.values(raw||{}).filter((v):v is string=>typeof v==='string').join(' ');
  if(EXAMPLE.test(allText))problems.push('Contains the prompt\'s fake example values (.test domain or 555-01xx number). Treat the whole row as unreliable.');
@@ -95,15 +102,17 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
 
  const eventOk=!event||(!event.expired&&event.daysUntil!==null&&event.daysUntil>=14&&!problems.some(p=>p.startsWith('Weekday')));
  const copied=problems.some(p=>p.startsWith('Contains the prompt'));
- const reachable=phoneVerified||(offer==='event_promotion'&&Boolean(val(raw,'email')));
- const tier:Tier=copied||(event?.expired)?'review':
+ const reachable=phoneDialable||(offer==='event_promotion'&&Boolean(val(raw,'email')));
+ const rejected=val(raw,'rejectreason');
+ if(rejected)problems.push('Rejected in verification: '+rejected+'.');
+ const tier:Tier=copied||rejected||(event?.expired)?'review':
   needs.length>=2&&phoneVerified&&eventOk?'A':
   needs.length>=1&&reachable&&(!event||!event.expired)?'B':'review';
  const botTier=val(raw,'tier');
  if(botTier&&['A','B'].includes(botTier.toUpperCase())&&botTier.toUpperCase()!==tier)
   problems.push('Bot claimed Tier '+botTier.toUpperCase()+'; the evidence supports '+(tier==='review'?'review only':'Tier '+tier)+'.');
  const botScore=Number(val(raw,'score'));
- return {offer,leadId:val(raw,'leadid'),tier,botTier,botScore:Number.isFinite(botScore)?botScore:null,
+ return {offer,rejected,leadId:val(raw,'leadid'),tier,botTier,botScore:Number.isFinite(botScore)?botScore:null,
   needs,phoneVerified,phone,phoneSourceUrl,callWindowEt:val(raw,'bestcallwindowet'),timezone:val(raw,'timezone'),
   opener:val(raw,'opener'),ownerQuestion:val(raw,'ownerquestion'),event,
   bookingTool:val(raw,'bookingtool'),pricePath:val(raw,'pricepath'),existingTools:val(raw,'existingtoolsseen'),problems};
@@ -117,7 +126,7 @@ export function compareOfferRows(a:OfferRow,b:OfferRow):number{
   (a.event?.daysUntil??9999)-(b.event?.daysUntil??9999);
 }
 
-const CALL_SHEET_HEADER=['call_order','lead_id','offer','tier','business_name','city','state','timezone','call_window_et','phone','phone_source_url','contact_name','opener','owner_question','price_to_quote','event_date','days_until','problems','attempt_1_time','attempt_1_result','attempt_2_time','attempt_2_result','status','conversation_notes','demo_slot','quote_sent','deposit_received','do_not_contact','next_step'];
+const CALL_SHEET_HEADER=['call_order','lead_id','offer','tier','business_name','city','state','timezone','call_window_et','phone','phone_check','phone_source_url','contact_name','opener','owner_question','price_to_quote','event_date','days_until','problems','attempt_1_time','attempt_1_result','attempt_2_time','attempt_2_result','status','conversation_notes','demo_slot','quote_sent','deposit_received','do_not_contact','next_step'];
 function csvCell(v:unknown):string{
  const s=v==null?'':String(v);
  // Neutralize spreadsheet formulas in researched text.
@@ -128,7 +137,7 @@ export function callSheetCsv(rows:{name:string|null;city:string|null;raw:Raw;row
  const lines=[CALL_SHEET_HEADER.map(csvCell).join(',')];
  rows.forEach((x,i)=>{
   const r=x.row;
-  lines.push([i+1,r.leadId,r.offer,r.tier,x.name,x.city,val(x.raw,'state'),r.timezone,r.callWindowEt,r.phone,r.phoneSourceUrl,
+  lines.push([i+1,r.leadId,r.offer,r.tier,x.name,x.city,val(x.raw,'state'),r.timezone,r.callWindowEt,r.phone,val(x.raw,'phoneverification'),r.phoneSourceUrl,
    val(x.raw,'contactname'),r.opener,r.ownerQuestion,offerPricing[r.offer],r.event?.date,r.event?.daysUntil,r.problems.join(' | '),
    '','','','','ready_to_call','','','','','no',''].map(csvCell).join(','));
  });

@@ -97,3 +97,17 @@ test('offer list actions may return to the offers page but never off-site', () =
  assert.equal(safeQueueReturn('/app/leads/offers?offer=event_promotion'),'/app/leads/offers?offer=event_promotion');
  assert.equal(safeQueueReturn('//evil.example/app/leads/offers'),'/app/leads/import');
 });
+
+test('open-data phones: two sources can make Tier A, a single dataset only Tier B', () => {
+ const base={...phoneRow,phone_source_url:''};
+ assert.equal(evaluateOfferRow(raw({...base,phone_verification:'two_sources'}),NOW)!.tier,'A');
+ const single=evaluateOfferRow(raw({...base,phone_verification:'dataset_only'}),NOW)!;
+ assert.equal(single.tier,'B');
+ assert.match(single.problems.join(' '),/one open-data record/);
+});
+
+test('a row rejected during verification is never callable', () => {
+ const r=evaluateOfferRow(raw({...phoneRow,verify_status:'rejected',reject_reason:'lead_gen_site'}),NOW)!;
+ assert.equal(r.tier,'review');
+ assert.match(r.problems.join(' '),/lead_gen_site/);
+});

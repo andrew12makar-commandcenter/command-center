@@ -24,6 +24,10 @@ function Row({x,here}:{x:OfferListItem;here:string}){
   </div>
   <p className="mt-2 text-sm">{r.phone&&r.phoneVerified?<a className="font-semibold text-cyan-300 underline" href={'tel:'+r.phone.replace(/[^\d+]/g,'')}>{r.phone}</a>:<span className="text-amber-200">{r.phone?r.phone+' (unverified)':'No phone'}</span>}
    {r.phoneSourceUrl&&<> · <a className="text-xs text-cyan-300 underline" href={r.phoneSourceUrl} target="_blank" rel="noopener noreferrer">phone source ↗</a></>}</p>
+  {(()=>{const t=(k:string)=>typeof x.raw[k]==='string'?String(x.raw[k]).trim():'';
+   const level=t('phoneverification'),gov=t('governmentrecord'),fb=safeUrl(t('facebook')),corr=t('phonecorroboration');
+   return (level||gov||fb)?<p className="muted mt-1 text-xs">{level&&<>Phone check: {level==='first_party_page'?'seen on the business\'s own page':level==='two_sources'?'two independent sources':'one open-data record (confirm on the call)'}{corr&&<> ({corr})</>}</>}
+    {gov&&<> · Government record: {gov}</>}{fb&&<> · <a className="text-cyan-300 underline" href={fb} target="_blank" rel="noopener noreferrer">Facebook ↗</a></>}</p>:null;})()}
   {r.event&&<p className="mt-1 text-sm"><strong>{r.event.name||'Event'}</strong> · {r.event.weekday} {r.event.date} · {r.event.daysUntil===null?'date unknown':r.event.daysUntil<0?'past':r.event.daysUntil+' days away'}
    {safeUrl(r.event.ticketUrl)&&<> · <a className="text-cyan-300 underline" href={r.event.ticketUrl!} target="_blank" rel="noopener noreferrer">tickets ↗</a></>}</p>}
   {(r.bookingTool||r.pricePath||r.existingTools)&&<p className="muted mt-1 text-xs">{r.bookingTool&&<>Booking tool: {r.bookingTool} · </>}{r.pricePath&&<>Price path: {r.pricePath} · </>}{r.existingTools&&<>Tools seen: {r.existingTools}</>}</p>}
