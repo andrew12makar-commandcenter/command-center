@@ -28,7 +28,7 @@ def fetch(url):
     if url.startswith(('http://', 'https://')) and not any(b in url for b in BLOCKED):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
-                out = r.read(3_000_000).decode('utf-8', 'ignore')
+                out = r.read(12_000_000).decode('utf-8', 'ignore')
         except Exception:
             out = None
     _cache[url] = out
@@ -54,7 +54,8 @@ def quote_found(quote, page):
     p = norm(page)
     return any(' '.join(words[i:i + 6]) in p for i in range(0, len(words) - 5))
 
-IDENTITY_CHECKS = ('website_match', 'booking_profile_match', 'phone_search_match', 'facebook_phone_match')
+FREE_HOST = r'://[^/]*(sites\.google\.com|wixsite\.com|weebly\.com|blogspot\.com|wordpress\.com|godaddysites\.com|carrd\.co|lovable\.app|webflow\.io|business\.site)'
+IDENTITY_CHECKS = ('website_match', 'booking_profile_match', 'phone_search_match', 'facebook_phone_match', 'directory_match')
 NAME_STOP = {'the', 'inc', 'llc', 'co', 'corp', 'company', 'ltd', 'and'}
 
 def name_words(name):
@@ -87,9 +88,15 @@ def check(row, today):
         ident, iurl = row.get('identity_check', '').strip(), row.get('identity_url', '').strip()
         if ident not in IDENTITY_CHECKS or not iurl.startswith(('http://', 'https://')):
             return 'FAIL', 'kept without an online confirmation (identity_check / identity_url)'
+        if re.search(FREE_HOST, iurl) or re.search(r'fresha\.com/(.*/)?lvp/', iurl):
+            return 'FAIL', f'identity page is a free-host page or a Fresha listing, not the business\'s own: {iurl}'
+        if re.search(r'fresha\.com/(.*/)?lvp/', row.get('booking_url', '')):
+            return 'FAIL', 'booking_url is a Fresha listing (not a booking tool the business uses); the opener and price would be wrong'
+        if row.get('phone_conflict', '').strip() == 'yes':
+            check_ = True; notes.append('the bot replaced the listed phone; confirm the new number belongs to this business')
         page = fetch(iurl)
         if page is None:
-            check_ = True; notes.append(f'identity page ({ident}) could not be opened; Facebook often blocks scripts')
+            check_ = True; notes.append(f'identity page ({ident}) could not be opened' + ('; Facebook blocks scripts' if 'facebook.com' in iurl else ''))
         else:
             words = name_words(row.get('business_name', ''))
             text = text_of(page)
