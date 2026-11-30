@@ -27,7 +27,9 @@ const parquet=opt('--parquet')??join(cacheDir,(await readdir(cacheDir)).filter(f
 const release=(parquet.match(/places-([\d.-]+?)-[0-9a-f]+\.parquet$/)||[])[1]??'unknown';
 const stamp=new Date().toISOString().replace(/[:.]/g,'-');
 const out=resolve(opt('--out')??join(root,'.local-discovery/offers',stamp));
-const BBOX={south:42.28,west:-71.27,north:42.42,east:-71.06}; // Greater Boston ring 1-2 envelope
+const BBOX=args.includes('--greater-boston')
+ ? {south:42.15,west:-71.49,north:42.55,east:-70.93}
+ : {south:42.28,west:-71.27,north:42.42,east:-71.06};
 
 const cats=Object.values(OFFER_CATEGORIES).flat();
 const db=await DuckDBInstance.create(':memory:');const conn=await db.connect();
@@ -54,7 +56,7 @@ const osmCache=join(root,'.local-discovery/cache/osm-phones.json');
 {
  const q=`[out:json][timeout:90];(nwr["phone"](${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east});nwr["contact:phone"](${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east}););out tags;`;
  let elements=null;
- for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter']){
+ for(const host of args.includes('--cached-only')?[]:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter']){
   try{
    const res=await fetch(host,{method:'POST',body:new URLSearchParams({data:q}),headers:{'user-agent':'command-center-offer-candidates/1.0'},signal:AbortSignal.timeout(150000)});
    if(!res.ok)throw Error('HTTP '+res.status);
@@ -69,7 +71,7 @@ const osmCache=join(root,'.local-discovery/cache/osm-phones.json');
 
 // City of Boston Licensing Board (government record for bars/venues).
 const licenses=new Map();const licensesByName=new Map();
-try{
+if(!args.includes('--cached-only'))try{
  const meta=await (await fetch('https://data.boston.gov/api/3/action/package_show?id=licensing-board-licenses',{signal:AbortSignal.timeout(30000)})).json();
  const url=meta.result.resources.find(r=>String(r.format).toLowerCase()==='csv').url;
  const rows=parseCsv(await (await fetch(url,{signal:AbortSignal.timeout(120000)})).text());

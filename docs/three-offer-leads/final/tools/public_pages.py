@@ -1,5 +1,6 @@
 """Read public HTTP evidence without credentials. Unreadable pages stay unverified."""
 
+import http.client
 import ipaddress
 import re
 import socket
@@ -19,9 +20,14 @@ class Page(HTMLParser):
         self.links = []
         self.hidden = []
         self.authors = []
+        self.metadata = {}
 
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
+        if tag == "meta":
+            key = fields.get("property", "").lower()
+            if key in {"og:title", "og:description", "og:url"} and fields.get("content"):
+                self.metadata[key] = fields["content"]
         if tag == "meta" and fields.get("property","").lower() in {"instapp:owner_user_name","instagram:owner_user_name"}:
             self.authors.append(fields.get("content","").lower().lstrip("@"))
         if tag == "a" and "author" in fields.get("rel","").split():
@@ -76,8 +82,8 @@ def fetch(url):
             links = list(dict.fromkeys(urllib.parse.urljoin(response.url, v) for v in page.links
                                        if v and not v.startswith("#")))
             return {"url": response.url, "text": re.sub(r"[ \t\r]+", " ", " ".join(page.parts)),
-                    "links": links, "authors": page.authors, "status": str(response.status)}
+                    "links": links, "authors": page.authors, "metadata": page.metadata, "status": str(response.status)}
     except urllib.error.HTTPError as error:
         return {"url": error.url, "text": "", "links": [], "status": str(error.code)}
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, http.client.HTTPException) as error:
         return {"url": url, "text": "", "links": [], "status": str(error)}

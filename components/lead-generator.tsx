@@ -31,6 +31,7 @@ export default function LeadGenerator({files}: {files: Files[]}) {
   const queueRows = useMemo(() => toRecords(current.queue), [current.queue]);
   const start = after ? queueRows.findIndex(row => row.lead_id === after) + 1 : 0;
   const batch = queueRows.slice(start, start + size);
+  const routes = useMemo(() => new Map(toRecords(current.routes).map(row => [row.lead_id, row])), [current.routes]);
   const batchIds = new Set(batch.map(row => row.lead_id));
   const batchCsv = (source: string) => {
     const [header, ...rows] = parseCsv(source);
@@ -40,8 +41,7 @@ export default function LeadGenerator({files}: {files: Files[]}) {
       .map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\n') + '\n';
   };
   const batchPrompt = batch.length ? current.prompt.replace(/Process only the .*?First five dry-run IDs: [^\n]+/,
-    `Process only the ${batch.length} IDs present, from ${batch[0].lead_id} through ${batch.at(-1)!.lead_id}. Gaps are intentional. Dry-run IDs: ${batch.slice(0,5).map(row => row.lead_id).join(', ')}.`)
-      .replace('process exactly the first five attached rows', 'process the first five attached rows, or the entire attachment if shorter') : '';
+    `Process only the ${batch.length} attached IDs in file order. First ID ${batch[0].lead_id}. Last ID ${batch.at(-1)!.lead_id}. Dry-run IDs: ${batch.slice(0,5).map(row => row.lead_id).join(', ')}.`) : '';
   const records = useMemo(() => toRecords(view === 'ready' ? current.ready : current.queue), [current, view]);
   const filtered = records.filter(r => [r.business_name, r.city, r.lead_id].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())));
   const pageSize = 15;
@@ -89,10 +89,23 @@ export default function LeadGenerator({files}: {files: Files[]}) {
       </div>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="muted"><tr><th className="p-2">Business</th><th className="p-2">City</th><th className="p-2">{view === 'ready' ? 'Checked phone' : 'Lead ID'}</th><th className="p-2">Identity source</th></tr></thead>
+          <thead className="muted"><tr><th className="p-2">Business</th><th className="p-2">City</th><th className="p-2">{view === 'ready' ? 'Checked phone' : 'Lead ID'}</th><th className="p-2">Identity source</th>{view === 'ready' && <th className="p-2">Call script</th>}{view === 'queue' && offer === 'event_promotion' && <th className="p-2">Instagram research</th>}</tr></thead>
           <tbody>{visible.map(row => <tr key={row.lead_id} className="border-t border-[#243745]">
             <td className="p-2 font-medium">{row.business_name}</td><td className="p-2">{row.city}</td>
             <td className="p-2">{view === 'ready' ? row.phone : row.lead_id}</td><td className="p-2">{row.identity_url.startsWith('https://') || row.identity_url.startsWith('http://') ? <a className="text-cyan-300 underline" href={row.identity_url} target="_blank" rel="noreferrer">Business source</a> : 'Pending'}</td>
+            {view === 'ready' && <td className="p-2">
+              <details className="min-w-32"><summary className="cursor-pointer text-cyan-300">Open call script</summary>
+                {row.public_owner_name && <p className="mt-2 text-xs">
+                  {row.public_owner_name} · {row.public_owner_role} · <a href={row.public_owner_source} target="_blank" rel="noreferrer" className="underline">Owner source</a>
+                </p>}
+                {row.phone_checked_at_et && <p className="muted mt-1 text-xs">Phone evidence checked {row.phone_checked_at_et.slice(0,16).replace('T',' ')} ET</p>}
+                <p className="mt-2 max-w-sm whitespace-pre-line text-xs leading-5">{row.full_call_script || row.opener}</p>
+              </details>
+            </td>}
+            {view === 'queue' && offer === 'event_promotion' && <td className="p-2">
+              {routes.get(row.lead_id)?.instagram_link_to_check ? <a className="text-cyan-300 underline" target="_blank" rel="noreferrer" href={routes.get(row.lead_id)!.instagram_link_to_check}>Check listed account</a>
+              : routes.has(row.lead_id) ? <a className="text-cyan-300 underline" target="_blank" rel="noreferrer" href={routes.get(row.lead_id)!.exact_lookup_if_no_handle}>Find venue account</a> : 'Pending'}
+            </td>}
           </tr>)}</tbody>
         </table>
         {!visible.length && <p className="muted p-3 text-sm">{search ? 'No matches.' : 'No verified leads for this offer yet. Open the research queue to see candidates.'}</p>}

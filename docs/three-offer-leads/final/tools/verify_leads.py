@@ -17,6 +17,15 @@ from urllib.parse import urlsplit
 
 from zoneinfo import ZoneInfo
 
+def load_local(module_name):
+    file = Path(__file__).resolve().with_name(module_name + ".py")
+    spec = importlib.util.spec_from_file_location(module_name, file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+SCRIPTS = load_local("call_scripts")
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("public_pages", HERE / "public_pages.py")
 PUBLIC = importlib.util.module_from_spec(SPEC)
@@ -114,7 +123,10 @@ def same_contact(row, text):
     pattern = r"(?<!\d)" + r"\s*".join([number[:3], number[3:6], number[6:]]) + r"(?!\d)"
     for m in re.finditer(r"\b" + re.escape(address) + r"\b", normalized):
         nearby = normalized[max(0, m.start()-180):m.end()+180]
-        if re.search(pattern, nearby) and phone_seen(number, text):
+        declared_locality = [x for x in (norm(row.get("city","")), norm(row.get("postcode",""))) if x]
+        location_ok = not declared_locality or any(contains(value, nearby) for value in declared_locality)
+        locality_numbers = {digits(match.group()) for match in PHONE.finditer(nearby)}
+        if location_ok and locality_numbers == {number} and re.search(pattern, nearby) and phone_seen(number, text):
             return True
     return False
 
@@ -124,6 +136,35 @@ def ig_handle(url):
     if host(url) == "instagram.com" and match and match[1].lower() not in {"p","reel","explore","accounts","stories"}:
         return match[1].lower()
     return ""
+
+
+def instagram_post_key(url):
+    if host(url) != "instagram.com":
+        return None
+    parts = urlsplit(url).path.strip("/").split("/")
+    if len(parts) not in {2,3} or parts[-2] not in {"p","reel"} or not re.fullmatch(r"[A-Za-z0-9_-]+", parts[-1]):
+        return None
+    return parts[-2], parts[-1]
+
+
+def instagram_caption(post, url, profile):
+    metadata = post.get("metadata", {})
+    canonical = metadata.get("og:url", "")
+    if not instagram_post_key(url) or instagram_post_key(canonical) != instagram_post_key(url):
+        return ""
+    parts = urlsplit(canonical).path.strip("/").split("/")
+    canon_owner = parts[0].lower() if len(parts) == 3 else ""
+    if canon_owner != profile and profile not in post.get("authors", []):
+        return ""
+    if canon_owner and canon_owner != profile:
+        return ""
+    return metadata.get("og:description", "")
+
+
+def date_is_visible(date, text):
+    month = r"(?:" + date.strftime("%B") + "|" + date.strftime("%b") + r"\.?)"
+    written = r"\b" + month + r"\s+0?" + str(date.day) + r"(?:st|nd|rd|th)?[,]?\s+" + str(date.year) + r"\b"
+    return bool(re.search(written, text, re.I) or date.isoformat() in text)
 
 
 def event_check(row, identity_page, today):
@@ -153,34 +194,42 @@ def event_check(row, identity_page, today):
             or gap not in {"Broken ticket link", "DM-only registration"}):
         return "FAIL", "Event requires a dated paid listing and a supported promotion gap"
     ep = read(url)
-    if ep["status"] != "200" or host(ep["url"]) != host(url) or not contains(norm(quote), norm(ep["text"])):
+    text = ep["text"]
+    if instagram:
+        caption = instagram_caption(ep, url, profile)
+        if caption:
+            text = caption
+    if ep["status"] != "200" or host(ep["url"]) != host(url) or not contains(norm(quote), norm(text)):
         return "CHECK", "Event evidence unavailable or image-only; inspect the cited post"
     if gap == "DM-only registration":
         if (row["need_2_url"] != url or not re.search(r"\b(dm|message us)\b",row["need_2_quote"],re.I)
-                or not contains(norm(row["need_2_quote"]),norm(ep["text"]))):
+                or not contains(norm(row["need_2_quote"]),norm(text))):
             return "CHECK", "DM instruction could not be reproduced"
     else:
         ticket = row["ticket_url"]
         if ticket not in ep["links"] or row["need_2_url"] != ticket or host(ticket) not in TICKETS | {host(identity_page["url"])}:
             return "CHECK", "Ticket link not independently bound to listing"
         target = read(ticket)
-        if target["status"] not in {"404","410"} or row["need_2_quote"] != "observed: HTTP " + target["status"]:
+        if (target["status"] not in {"404","410"} or row["need_2_quote"] != "observed: HTTP " + target["status"]
+                or host(target["url"]) not in TICKETS | {host(identity_page["url"])}):
             return "CHECK", "Broken ticket link unconfirmed"
     # Structured item evidence is needed to bind all facts to ONE event.
     # Short public captions may also qualify with explicit author metadata.
-    text = ep["text"]
-    heading = norm(row["event_name"])
-    month_day = (date.strftime("%B ")+str(date.day)+", "+str(date.year))
-    local = re.search(re.escape(row["event_name"]), text, re.I) if heading else None
+    local = re.search(re.escape(row["event_name"]), text, re.I)
     context = text[max(0,local.start()-100):local.end()+500] if local else ""
-    if (not context or (month_day.lower() not in context.lower() and date.isoformat() not in context)
+    if (not context or not date_is_visible(date, context)
             or not re.search(r"\$[1-9]\d*",context) or not contains(norm(quote),norm(context))):
         return "CHECK", "Inspect event title, date, paid admission and gap on the same listing"
-    if instagram and profile not in ep.get("authors", []):
+    if instagram and not caption and profile not in ep.get("authors", []):
         return "CHECK", "Public post author could not be reproduced"
     if gap == "DM-only registration" and (not re.search(r"\b(dm only|by dm only|only by dm)\b",context,re.I)
             or not contains(norm(row["need_2_quote"]),norm(context))):
         return "CHECK", "Explicit DM-only registration not confirmed on the event"
+    if gap == "DM-only registration" and (
+        row["ticket_url"] or re.search(r"\b(link in bio|buy tickets|register online|register here|ticket link)\b", context, re.I)
+        or any(host(link) in TICKETS for link in ep["links"])
+    ):
+        return "CHECK", "Possible online registration competes with the DM-only claim"
     if row["tier"] != "A":
         return "FAIL", "Accepted event requires Tier A"
     return "PASS", "Publisher, paid event and registration evidence rechecked"
@@ -229,11 +278,8 @@ def check(row, original, today):
             or not contains(street(row["street"]), street(text))
             or not phone_seen(digits(row["phone"]), text)):
         return "CHECK", "Name, street and exact phone did not all appear in readable text"
-    local_numbers = {digits(m.group()) for m in PHONE.finditer(text)}
-    if len(local_numbers) > 1:
-        return "CHECK", "Multiple published numbers; confirm the correct location and role"
     if not same_contact(row, text):
-        return "CHECK", "Phone not next to this location"
+        return "CHECK", "Phone ambiguous or missing beside the exact location"
     if re.search(r"permanently closed|we have permanently closed", text, re.I):
         return "CHECK", "Possible closure"
     if ident == "instagram_profile_match" and row["offer"] != "event_promotion":
@@ -310,7 +356,8 @@ def main(args):
         suppress = list(csv.DictReader(f))
     suppressed_names = {name(row["business_name"]) for row in suppress}
     suppressed_streets = {street(row["street"]) for row in suppress if row["street"]}
-    today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    now = dt.datetime.now(ZoneInfo("America/New_York"))
+    today = now.date()
     # Repeated or contradictory outputs must be resolved before either copy can be called.
     ids = {}
     for _, _, rows in rows_by_file:
@@ -340,10 +387,24 @@ def main(args):
             except (ValueError, KeyError) as e:
                 return "FAIL", f"Malformed evidence: {e}"
 
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            checks = list(ex.map(verify, rows))
+        def verify_and_script(row):
+            result = verify(row)
+            if result[0] != "PASS":
+                return result, {}
+            identity = read(row["identity_url"])
+            owner, role, source = SCRIPTS.find_owner(
+                row, identity, read, lambda a,b: host(a) == host(b), name
+            )
+            return result, {
+                "public_owner_name": owner, "public_owner_role": role,
+                "public_owner_source": source, "full_call_script": SCRIPTS.compose(row, owner),
+                "phone_checked_at_et": now.isoformat(timespec="minutes"),
+            }
+
+        with ThreadPoolExecutor(max_workers=10) as ex:
+            checks = list(ex.map(verify_and_script, rows))
         notes = []
-        for row, (status, detail) in zip(rows, checks):
+        for row, ((status, detail), script) in zip(rows, checks):
             key = (name(row["business_name"]), street(row["street"]), norm(row["city"]))
             if status == "PASS" and (key in seen or digits(row["phone"]) in seen):
                 status, detail = "CHECK", "Possible duplicate business or phone across files"
@@ -352,20 +413,21 @@ def main(args):
             window = row["best_call_window_et"]
             if status == "PASS" and row["next_action"] == "call" and re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", window):
                 seen.update((key, digits(row["phone"])))
-                ready.append(row)
-                imports.setdefault(row["offer"], []).append(notes[-1])
+                ready.append(dict(row, **script))
+                imports.setdefault(row["offer"], []).append(dict(notes[-1], **script))
             elif status == "CHECK":
                 reviews.append(dict(row, morning_notes=detail))
         write_csv(file.with_suffix(".checked.csv"), header + ["morning_check", "morning_notes", "morning_checked_at"], notes)
         print(file, {s: sum(r["morning_check"] == s for r in notes) for s in ("PASS", "CHECK", "FAIL")})
+    script_fields = ["phone_checked_at_et","public_owner_name","public_owner_role","public_owner_source","full_call_script"]
     for offer in ("missed_call_recovery","customer_retention","event_promotion"):
         fields = next(h for h,r in inputs.values() if r["offer"] == offer)
-        write_csv(Path(offer+"-import.csv"), fields+["morning_check","morning_notes","morning_checked_at"], imports.get(offer,[]))
+        write_csv(Path(offer+"-import.csv"), fields+["morning_check","morning_notes","morning_checked_at"] + script_fields, imports.get(offer,[]))
     write_csv(Path("manual-review.csv"), ["lead_id","business_name","phone","street","identity_url","contact_source_url","event_url","need_2_url","morning_notes"], reviews)
     priority = {line["lead_id"] for _, line in inputs.values() if "On Andrew's lead-generator list" in line["notes"]}
     ready.sort(key=lambda r: (r["lead_id"] not in priority, r["tier"], r["best_call_window_et"], r["lead_id"]))
     cols = ["lead_id", "offer", "tier", "business_name", "city", "best_call_window_et",
-            "phone", "identity_url", "opener", "owner_question"]
+            "phone", "identity_url", "opener", "owner_question", *script_fields]
     write_csv(Path("morning-call-sheet.csv"), ["call_order", *cols, "result", "demo_time", "cash_collected"],
               [{**r, "call_order": i} for i, r in enumerate(ready, 1)])
     print(f"morning-call-sheet.csv: {len(ready)} rows")

@@ -74,11 +74,16 @@ def main(cache):
             pages=json.loads(entry.read_text()) if entry.exists() else {}
             if row["offer"]=="event_promotion":
                 urls=list(dict.fromkeys(u for page in pages.values() for u in page["links"] if ig_handle(u)))
+                posts = list(dict.fromkeys(u for page in pages.values() for u in page["links"]
+                                            if host(u) == "instagram.com"
+                                            and re.fullmatch(r"/(?:p|reel)/[A-Za-z0-9_-]+/?", urlsplit(u).path)))
                 # Limit search to the source venue's name and location. No invented account paths.
                 search="https://www.google.com/search?"+urlencode({"q":'site:instagram.com "'+row["business_name"]+'" "'+row["city"]+'" MA'})
                 if name(row["business_name"]) in names or street(row["street"]) in streets:continue
                 route={"lead_id":ident,"listed_website":row["website"],"instagram_link_to_check":urls[0] if urls else "",
-                       "exact_lookup_if_no_handle":search}
+                       "exact_lookup_if_no_handle":search,
+                       "venue_site_post_1":posts[0] if posts else "",
+                       "venue_site_post_2":posts[1] if len(posts) > 1 else ""}
                 routes.append(route)
                 jobs.append(dict(row, notes=(row["notes"]+" [three-offer-v5]").strip()))
                 ledger.append((ident,"event route prepared"))
@@ -87,12 +92,12 @@ def main(cache):
                 ledger.append((ident,prepared["reject_reason"] or "ready for bot check"))
                 if prepared["verify_status"]=="pending": jobs.append(prepared)
         if routes:
-            # Include a no-website cohort explicitly. The first 120 source rows all had a website.
-            selected=[r["lead_id"] for r in routes if not r["listed_website"]][:40]
-            selected += [r["lead_id"] for r in routes if r["instagram_link_to_check"]][:60]
-            selected += [r["lead_id"] for r in routes if r["listed_website"] and not r["instagram_link_to_check"]][:20]
-            jobs=[r for r in jobs if r["lead_id"] in selected]
-            routes=[r for r in routes if r["lead_id"] in selected]
+            # Queue link-backed accounts first, then venues with no listed site.
+            order = sorted(routes, key=lambda r: (not bool(r["instagram_link_to_check"]),
+                                                  bool(r["listed_website"]), r["lead_id"]))
+            by_id = {row["lead_id"]: row for row in jobs}
+            jobs = [by_id[r["lead_id"]] for r in order]
+            routes = order
             write_csv(ROOT/"bots/event-routes.csv",list(routes[0]),routes)
         write_csv(ROOT/"bots"/p.name,fields,jobs)
         print(p.name,len(rows),"screened,",len(jobs),"attached")

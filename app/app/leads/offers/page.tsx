@@ -33,6 +33,11 @@ function Row({x,here}:{x:OfferListItem;here:string}){
   {(r.bookingTool||r.pricePath||r.existingTools)&&<p className="muted mt-1 text-xs">{r.bookingTool&&<>Booking tool: {r.bookingTool} · </>}{r.pricePath&&<>Price path: {r.pricePath} · </>}{r.existingTools&&<>Tools seen: {r.existingTools}</>}</p>}
   <ul className="mt-2 space-y-1 text-xs">{r.needs.map((n,i)=><li key={i}><strong>{n.label}:</strong> “{n.quote}” <a className="text-cyan-300 underline" href={n.url} target="_blank" rel="noopener noreferrer">source ↗</a></li>)}
    {r.needs.length===0&&<li className="text-amber-200">No need is backed by a quote and source.</li>}</ul>
+  {typeof x.raw.fullcallscript === 'string' && x.raw.fullcallscript && <details className="mt-3 rounded-lg border border-[#2b4350] p-3 text-sm">
+    <summary className="cursor-pointer font-semibold text-cyan-300">Full call script</summary>
+    {typeof x.raw.publicownername === 'string' && x.raw.publicownername && <p className="mt-2 text-xs">{x.raw.publicownername}{safeUrl(typeof x.raw.publicownersource === 'string' ? x.raw.publicownersource : null) && <> · <a className="underline" href={String(x.raw.publicownersource)} target="_blank" rel="noreferrer">Owner source</a></>}</p>}
+    <p className="mt-2 whitespace-pre-line">{x.raw.fullcallscript}</p>
+  </details>}
   {r.opener&&<p className="mt-2 rounded-lg border border-[#2b4350] p-2 text-sm"><span className="muted text-xs">Opener: </span>{r.opener}</p>}
   {r.ownerQuestion&&<p className="mt-1 text-xs"><span className="muted">Ask: </span>{r.ownerQuestion}</p>}
   {r.problems.length>0&&<ul role="note" className="mt-2 list-disc rounded-lg border border-amber-700/50 bg-amber-950/20 p-2 pl-6 text-xs text-amber-100">{r.problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}

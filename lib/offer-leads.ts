@@ -151,7 +151,7 @@ export function compareOfferRows(a:OfferRow,b:OfferRow):number{
   (a.event?.daysUntil??9999)-(b.event?.daysUntil??9999);
 }
 
-const CALL_SHEET_HEADER=['call_order','lead_id','offer','tier','business_name','city','state','timezone','call_window_et','phone','phone_check','phone_source_url','contact_name','opener','owner_question','price_to_quote','event_date','days_until','problems','attempt_1_time','attempt_1_result','attempt_2_time','attempt_2_result','status','conversation_notes','demo_slot','quote_sent','deposit_received','do_not_contact','next_step'];
+const CALL_SHEET_HEADER=['call_order','lead_id','offer','tier','business_name','city','state','timezone','call_window_et','phone','phone_check','phone_source_url','contact_name','opener','owner_question','price_to_quote','event_date','days_until','problems','attempt_1_time','attempt_1_result','attempt_2_time','attempt_2_result','status','conversation_notes','demo_slot','quote_sent','deposit_received','do_not_contact','next_step','phone_checked_at_et','public_owner_name','public_owner_role','public_owner_source','full_call_script'];
 function csvCell(v:unknown):string{
  const s=v==null?'':String(v);
  // Neutralize spreadsheet formulas in researched text.
@@ -164,7 +164,8 @@ export function callSheetCsv(rows:{name:string|null;city:string|null;raw:Raw;row
   const r=x.row;
   lines.push([i+1,r.leadId,r.offer,r.tier,x.name,x.city,val(x.raw,'state'),r.timezone,r.callWindowEt,r.phone,val(x.raw,'phoneverification'),r.phoneSourceUrl,
    val(x.raw,'contactname'),r.opener,r.ownerQuestion,offerPricing[r.offer],r.event?.date,r.event?.daysUntil,r.problems.join(' | '),
-   '','','','','ready_to_call','','','','','no',''].map(csvCell).join(','));
+   '','','','','ready_to_call','','','','','no','',val(x.raw,'phonecheckedatet'),val(x.raw,'publicownername'),
+   val(x.raw,'publicownerrole'),val(x.raw,'publicownersource'),val(x.raw,'fullcallscript')].map(csvCell).join(','));
  });
  return lines.join('\n')+'\n';
 }
