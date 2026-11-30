@@ -4,9 +4,7 @@ const nextConfig: NextConfig = {
  reactStrictMode: true,
  outputFileTracingIncludes: {
   '/app/leads/offers/generator': [
-   './docs/three-offer-leads/final/bots/*',
    './docs/three-offer-leads/final/*-import.csv',
-   './docs/three-offer-leads/final/event-intake*',
   ],
  },
  // Bounded private Lighthouse JSON uploads (< 8 MB in server action).

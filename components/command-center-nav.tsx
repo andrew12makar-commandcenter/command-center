@@ -33,7 +33,7 @@ const sections = [
       { href: '/app/discovery/government-map', label: 'Government map', icon: ScanSearch },
       { href: '/app/discovery/overture', label: 'Market map', icon: ScanSearch },
       { href: '/app/leads/import', label: 'Lead intake', icon: Upload },
-      { href: '/app/leads/offers/generator', label: 'Lead list generator', icon: ListChecks },
+      { href: '/app/leads/offers/generator', label: 'Lead call lists', icon: ListChecks },
       { href: '/app/opportunities', label: 'Opportunity Board', icon: ArrowUpRight },
       { href: '/app/rehearsal', label: 'Intake rehearsal', icon: PlayCircle },
     ],

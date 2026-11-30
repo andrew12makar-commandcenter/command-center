@@ -4,9 +4,9 @@
 
 The checked list has 428 rows, all Tier B discovery. It includes 184 missed-call and 244 retention leads. Listed windows are suggested Eastern windows. Confirm opening hours if the business does not publish them. These checks confirm public evidence. The owner still needs to confirm whether they lose calls or need a retention workflow.
 
-## Open the generator
+## Open the call lists
 
-In a connected Command Center with this branch deployed, open Lead Engine → Lead list generator. Choose one of the three offers, select a batch size and optionally pick the last processed ID under Resume after. Download the candidate CSV and matching instructions. Event promotion also needs the Instagram routes file. The checked list download is separate from the research queue. This interface batches records from the latest checked snapshot delivered with the branch. Source discovery and independent verification continue through the repo tools.
+In a connected Command Center, open Lead Engine → Lead call lists. Choose one offer to see checked business numbers and their individual call scripts. Use search or download that offer’s checked CSV. The bot attachments and event research files below are available in this folder.
 
 ## Run the bots
 
@@ -65,9 +65,9 @@ Event batches accept free and paid events with one documented reason to call. Ti
 
 The current ready list totals **475**, with **231 missed-call and 244 retention**. This supersedes the earlier 428-row snapshot described above. The revised event screen processed the 906-venue queue and produced zero callable event prospects. The [live audit](results/live-event-v7/README.md) has the venue, ticket and northern phone dispositions.
 
-## Upcoming events in Event Promotion
+## Event Promotion research files
 
-Open Lead list generator → Event Promotion → Upcoming events. This view contains dated event candidates with links to the exact listing or the listing's calendar, the listed venue, and the organizer name when the source provides one. Download the research CSV and the matching event verification instructions from this view. The existing venue-based queue and checked call sheet have their own controls.
+Use `event-intake.csv` and `event-intake-instructions.txt` to research upcoming events. The dated snapshot includes listing links, venues and available organizer names. Individually verified and approved event rows go into `event_promotion-import.csv`, which supplies the Event Promotion call list.
 
 Regenerate the snapshot from the repository root with the local date of the run.
 
