@@ -80,8 +80,16 @@ def compose(row, owner):
         if len(signal.split()) == 1:
             qualifier = "Which repeat service would you most want customers to book again?"
     else:
-        qualifier = ("Are you still taking reservations by DM?" if row["need_2"] == "DM-only registration"
-                     else "Is there a replacement for the ticket link?")
+        qualifier = {
+            "DM-only registration": "Are you still taking reservations through Instagram messages?",
+            "Broken ticket link": "Is there a replacement for the ticket link?",
+            "Phone reservations": "How does your team keep track of event reservations that come in by phone?",
+            "Email reservations": "How does your team track event RSVPs that come in by email?",
+            "In-person signup": "Would guests need to sign up before arriving?",
+            "Downloadable registration form": "Would it help to put the form and the event information at one link?",
+            "Sponsor or vendor details by request": "Would it help to give prospective partners one link for event details and the packet?",
+            "Event details pending": "Who will update the public schedule once the remaining details are set?",
+        }.get(row["need_2"], "What would make the event easier for guests to register for?")
     return "\n".join([
         f"Open: {greeting} {fact} Do you have 30 seconds?",
         f"Ask: {question}",

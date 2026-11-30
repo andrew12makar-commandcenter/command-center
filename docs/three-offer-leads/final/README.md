@@ -56,3 +56,7 @@ The verifier saves the Eastern timestamp for the source check. It requires the p
 Ready rows include the full talk track. The caller confirms the business, references verified offer evidence, asks a discovery question, and has a short offer, close and voicemail. A public owner is included only when a first-party page explicitly names the person and their role for that business. The caller can open that page beside the script.
 
 See [the expansion and phone audit](results/expansion-audit.md) for the current counts, source checks and Instagram results.
+
+## Event promotion criteria
+
+Event batches accept free and paid events with one documented reason to call. Tier A covers outbound registration friction. Tier B covers forms, sponsorship or vendor packet access, and explicitly pending details tied to an audience, registration or sponsorship objective. See [qualification and spot checks](results/event-qualification-v7.md).

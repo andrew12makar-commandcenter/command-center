@@ -130,8 +130,9 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
   || needs.some(n=>['Phone follow-up discovery signal','Repeat-visit discovery signal','Confirmed upcoming paid event'].includes(n.label));
  const pendingMorningCheck = prepared && (val(raw,'morningcheck')!=='PASS' || val(raw,'nextaction')!=='call' || (offer==='event_promotion'&&!eventOk));
  if(pendingMorningCheck)problems.push('Keep this lead out of the call sheet until it passes the morning check.');
+ const eventDiscovery = offer === 'event_promotion' && needs.some(n => ['Downloadable registration form','Sponsor or vendor details by request','Event details pending'].includes(n.label));
  const tier:Tier=copied||rejected||unverifiedCandidate||pendingMorningCheck||(event?.expired)?'review':
-  needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk&&!thirdParty?'A':
+  needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk&&!thirdParty&&!eventDiscovery?'A':
   confirmedNeeds>=1&&reachable&&(!event||!event.expired)?'B':'review';
  const botTier=val(raw,'tier');
  if(botTier&&['A','B'].includes(botTier.toUpperCase())&&botTier.toUpperCase()!==tier)

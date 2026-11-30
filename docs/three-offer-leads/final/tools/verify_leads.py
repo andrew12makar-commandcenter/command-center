@@ -26,6 +26,7 @@ def load_local(module_name):
 
 
 SCRIPTS = load_local("call_scripts")
+EVENT = load_local("event_signals")
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("public_pages", HERE / "public_pages.py")
 PUBLIC = importlib.util.module_from_spec(SPEC)
@@ -190,49 +191,54 @@ def event_check(row, identity_page, today):
         return "FAIL", "Unlinked event publisher"
     quote = row["need_1_quote"]
     gap = row["need_2"]
-    if (row["need_1"] != "Confirmed upcoming paid event" or not quote.strip()
-            or gap not in {"Broken ticket link", "DM-only registration"}):
-        return "FAIL", "Event requires a dated paid listing and a supported promotion gap"
+    tier = EVENT.tier_for(gap)
+    if row["need_1"] not in {"Confirmed upcoming event", "Confirmed upcoming paid event"} or not quote.strip() or not tier:
+        return "FAIL", "Upcoming event or supported promotion signal missing"
     ep = read(url)
     text = ep["text"]
+    caption = ""
     if instagram:
         caption = instagram_caption(ep, url, profile)
         if caption:
             text = caption
-    if ep["status"] != "200" or host(ep["url"]) != host(url) or not contains(norm(quote), norm(text)):
+    if ep["status"] != "200" or host(ep["url"]) != host(url):
         return "CHECK", "Event evidence unavailable or image-only; inspect the cited post"
-    if gap == "DM-only registration":
-        if (row["need_2_url"] != url or not re.search(r"\b(dm|message us)\b",row["need_2_quote"],re.I)
-                or not contains(norm(row["need_2_quote"]),norm(text))):
-            return "CHECK", "DM instruction could not be reproduced"
-    else:
+    if instagram and not caption and profile not in ep.get("authors", []):
+        return "CHECK", "Public post author could not be reproduced"
+    # Nearby text with a second event date cannot establish which listing owns the signal.
+    local = re.search(re.escape(row["event_name"]), text, re.I)
+    if not local:
+        return "CHECK", "Event title could not be reproduced"
+    context = text[max(0,local.start()-100):local.end()+500]
+    dates = re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*\s+\d{1,2}(?:st|nd|rd|th)?[,]?\s+20\d{2}\b|\b20\d{2}-\d{2}-\d{2}\b", context, re.I)
+    if (not date_is_visible(date, context) or not contains(norm(quote), norm(context))
+            or any(not date_is_visible(date, candidate) for candidate in dates)):
+        return "CHECK", "Explicit event date and quoted evidence were not reproduced together"
+    if not instagram and urlsplit(url).path.rstrip("/") in {"", "/events", "/calendar", "/shows"}:
+        return "CHECK", "Open the individual event listing to confirm the signal"
+    if EVENT.CLOSED.search(context):
+        return "CHECK", "Event may be private, closed, cancelled or sold out"
+    if gap == "Broken ticket link":
         ticket = row["ticket_url"]
-        if ticket not in ep["links"] or row["need_2_url"] != ticket or host(ticket) not in TICKETS | {host(identity_page["url"])}:
+        allowed = TICKETS | {host(identity_page["url"])}
+        if ticket not in ep["links"] or row["need_2_url"] != ticket or host(ticket) not in allowed:
             return "CHECK", "Ticket link not independently bound to listing"
         target = read(ticket)
         if (target["status"] not in {"404","410"} or row["need_2_quote"] != "observed: HTTP " + target["status"]
-                or host(target["url"]) not in TICKETS | {host(identity_page["url"])}):
+                or host(target["url"]) not in allowed):
             return "CHECK", "Broken ticket link unconfirmed"
-    # Structured item evidence is needed to bind all facts to ONE event.
-    # Short public captions may also qualify with explicit author metadata.
-    local = re.search(re.escape(row["event_name"]), text, re.I)
-    context = text[max(0,local.start()-100):local.end()+500] if local else ""
-    if (not context or not date_is_visible(date, context)
-            or not re.search(r"\$[1-9]\d*",context) or not contains(norm(quote),norm(context))):
-        return "CHECK", "Inspect event title, date, paid admission and gap on the same listing"
-    if instagram and not caption and profile not in ep.get("authors", []):
-        return "CHECK", "Public post author could not be reproduced"
-    if gap == "DM-only registration" and (not re.search(r"\b(dm only|by dm only|only by dm)\b",context,re.I)
-            or not contains(norm(row["need_2_quote"]),norm(context))):
-        return "CHECK", "Explicit DM-only registration not confirmed on the event"
-    if gap == "DM-only registration" and (
-        row["ticket_url"] or re.search(r"\b(link in bio|buy tickets|register online|register here|ticket link)\b", context, re.I)
-        or any(host(link) in TICKETS for link in ep["links"])
-    ):
-        return "CHECK", "Possible online registration competes with the DM-only claim"
-    if row["tier"] != "A":
-        return "FAIL", "Accepted event requires Tier A"
-    return "PASS", "Publisher, paid event and registration evidence rechecked"
+    else:
+        evidence = row["need_2_quote"]
+        if row["need_2_url"] != url or not EVENT.match_signal(gap, evidence) or not contains(norm(evidence), norm(context)):
+            return "CHECK", "Promotion signal not reproduced within the named event"
+        if (row["ticket_url"] or EVENT.ONLINE.search(context)
+                or any(host(link) in TICKETS for link in ep["links"])):
+            return "CHECK", "Potential working registration route needs review"
+        if not EVENT.PURPOSE.search(context) and gap == "Event details pending":
+            return "CHECK", "No RSVP, revenue or sponsorship objective shown"
+    if row["tier"] != tier:
+        return "FAIL", "Tier does not match the evidence"
+    return "PASS", "Publisher, upcoming event and specific promotion signal rechecked"
 
 
 def read(url):

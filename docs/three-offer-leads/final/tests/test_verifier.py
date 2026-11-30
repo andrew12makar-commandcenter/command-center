@@ -36,6 +36,43 @@ class Verifier(unittest.TestCase):
         self.assertEqual(v.source_kind("https://www.instagram.com/p/event/"),"")
         self.assertEqual(v.source_kind("https://www.instagram.com/venue.boston/"),"instagram_profile_match")
 
+    def test_event_signal_rules(self):
+        rules = v.EVENT
+        cases = (
+            ("Phone reservations", "Call us to reserve", "A"),
+            ("Email reservations", "Email to RSVP", "A"),
+            ("In-person signup", "Register in person", "A"),
+            ("Downloadable registration form", "Download the registration form", "B"),
+            ("Sponsor or vendor details by request", "Contact us for the sponsor packet", "B"),
+            ("Event details pending", "Start time: TBD", "B"),
+        )
+        for label, quote, tier in cases:
+            with self.subTest(label=label):
+                self.assertTrue(rules.match_signal(label,quote))
+                self.assertEqual(rules.tier_for(label),tier)
+        self.assertFalse(rules.match_signal("Email reservations","Email us with questions"))
+        self.assertFalse(rules.match_signal("Event details pending","Details coming soon"))
+        self.assertTrue(rules.ONLINE.search("RSVP here"))
+
+    def test_free_event_with_phone_reservations_and_alternate_online_route(self):
+        event = "https://hall.example.net/events/winter-social"
+        row = dict(event_date="2026-12-21",event_weekday="Monday",event_name="Winter Social",
+                   event_url=event,need_1_url=event,pages_opened=event,identity_check="website_match",
+                   need_1="Confirmed upcoming event",need_1_quote="December 21, 2026",
+                   need_2="Phone reservations",need_2_url=event,need_2_quote="Call us to reserve",ticket_url="",tier="A")
+        old=v.FETCH
+        identity=dict(url="https://hall.example.net/",links=[])
+        try:
+            def verdict(text):
+                v.FETCH=lambda url:dict(url=url,status="200",links=[],text=text)
+                return v.event_check(row,identity,dt.date(2026,11,30))[0]
+            self.assertEqual(verdict("Winter Social December 21, 2026 Free event. Call us to reserve."),"PASS")
+            self.assertEqual(verdict("Winter Social December 21, 2026 Free event. Call us to reserve or register online."),"CHECK")
+            self.assertEqual(verdict("Winter Social December 21, 2026. Other event December 22, 2026. Call us to reserve."),"CHECK")
+            self.assertEqual(verdict("Winter Social December 21, 2026. Call us to reserve. Sold out."),"CHECK")
+        finally:
+            v.FETCH=old
+
     def test_changed_candidate(self):
         with (ROOT/"inputs/missed_call_recovery-slice.csv").open() as f:
             row=next(csv.DictReader(f))
