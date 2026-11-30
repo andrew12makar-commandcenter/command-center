@@ -42,24 +42,21 @@ Go through 1a to 1d in order and stop at the first one that gives an `identity_c
 **1a. Website on record.** If `website` is filled:
 - If it is a booking profile or a directory listing (by its domain), don't open it: clear `website`, add `observed: website on record is <domain>, not an own website` to `notes`, and go to 1b.
 - Otherwise open it.
-  - It doesn't load, didn't render, is parked, is for sale, redirects to another business, or shows a different name → clear `website`, add `observed: website <url> <what you saw>` to `notes`, and go to 1b.
+  - It doesn't load, didn't render, is parked, is for sale, says "coming soon" or "launching soon", redirects to another business, or shows a different name → clear `website`, add `observed: website <url> <what you saw>` to `notes`, and go to 1b.
   - It shows a closed sign → reject `closed`.
   - It shows the same name: find the phone and street address on the page. If either is missing, open its contact page (one page open).
     - The same phone digits or the same address → `identity_check` = `website_match`, `identity_url` = the page that shows it. Go to Step 2.
     - A different phone **and** a different address → not a match. Clear `website`, add `observed: <url> shows the same name but a different phone and address` to `notes`, go to 1b.
     - Neither a phone nor an address anywhere → keep `website`, add `observed: <url> shows no phone or address` to `notes`, go to 1b.
 
-**1b. Search the name.** Search `"<business_name>" <city> MA`. From the results (skip blocked sites and Facebook), open **at most 2**, in this order of preference: an own website, then a booking profile, then a directory listing. Open a result only if its title or URL contains a word of the prepared business name.
+**1b. Search the name.** Search `"<business_name>" <city> MA`. From the results (skip blocked sites and Facebook), open **at most 2**, in this order of preference: an own website, then a booking profile, then a directory listing. Open a result only if its title or URL contains **every** word of the prepared business name (ignore inc, llc, co, the), or its title or summary shows the row's phone digits or street address. If the prepared name is one word or only generic trade words (for example "Beck", "Plumbing & Heating", "Hair Salon"), the result must also show the phone digits or street address.
 - Own website showing the same name **and** (the same phone digits **or** the same address) → put its home URL in `website`, `identity_check` = `website_match`, `identity_url` = that page. Go to Step 2.
 - Booking profile showing the same name **and** (the same phone digits **or** the same address) → `identity_check` = `booking_profile_match`, `identity_url` = that page; fill `booking_tool` (the domain) and `booking_url`. Go to Step 2.
 - Directory listing showing the same name **and** the same phone digits **and** the same address → `identity_check` = `directory_match`, `identity_url` = that page. Go to Step 2.
 - A page you opened shows a closed sign → reject `closed`.
 - Otherwise go to 1c.
 
-**1c. Search the phone.** Search the phone exactly as written in `phone`, in quotes, for example `"(617) 332-3235"`. Open a result (at most 2) **only if** its title, URL or summary shows the phone digits or a word of the prepared business name. Skip blocked sites, Facebook, and area-code, staff-directory, hospital, university and government pages. If no result qualifies, open nothing, write `observed: phone search found no page naming this business` in `notes` and go to 1d.
-- An own website, booking profile or directory listing that passes the same test as in 1b → fill `identity_check` and `identity_url` the same way. Go to Step 2.
-- A page shows the same phone digits under a **different name** → add `observed: phone listed for <other name> on <url>` to `notes`.
-- A page you opened shows a closed sign → reject `closed`.
+**1c. (No phone search.)** Searching the phone number never returned the business in three rounds of testing, so don't do it. If 1b gave no match, you may open **one more** 1b result that passes the same opening rule. Then go to 1d.
 
 **1d. Facebook, last.** If `facebook` is filled, Facebook isn't skipped (rule 9), and you have a page open left, open it.
 - It shows the same name and the same phone digits → `identity_check` = `facebook_phone_match`, `identity_url` = that page. Go to Step 2.
@@ -92,7 +89,7 @@ Follow your offer's section below.
 
 A need **counts** when its `need_N`, `need_N_quote` and `need_N_url` are all filled. A need is **confirmed** when it counts and its quote does **not** start with `data:`.
 - **Tier A:** both needs confirmed; `phone_source_url` filled; `identity_check` is `website_match`, `booking_profile_match` or `facebook_phone_match`; no `quote_unverified` in `notes`. Events also need `days_until` between 14 and 61 and `gap: strong` in `notes`.
-- **Tier B:** at least one need confirmed, and `phone` filled.
+- **Tier B:** at least one need confirmed, `phone` filled, **and** `phone_source_url` filled with a page you opened that shows those phone digits. A match through one staff member's personal profile ("Jose @ Family Barber Shop") is not a match for the business: keep looking, or reject `not_confirmed_online`.
 - Neither → reject `not_enough_evidence` (write `only data: needs` in `notes` if that's why).
 - Kept rows: `verify_status` = `kept`, `tier` = `A` or `B`, `next_action` = `call` (unless your offer says otherwise), `verified_at` = today's date. Leave `score` blank.
 
