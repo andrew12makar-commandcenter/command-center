@@ -1,0 +1,136 @@
+// Three-offer call lists (Missed-Call Recovery, Customer Retention, Event Promotion).
+// Rows arrive through the existing CSV import; every CSV column is kept in raw_data
+// under its normalized header (lowercase, letters and digits only), so
+// "need_1_quote" is stored as "need1quote".
+// Deterministic and evidence-only: the research bot's own tier and score are
+// recorded but never trusted. A need counts only with a quote and a source URL.
+// Event-promotion rows are held automatically once the event date has passed.
+
+export const OFFERS=['missed_call_recovery','customer_retention','event_promotion'] as const;
+export type Offer=typeof OFFERS[number];
+export const offerLabels:Record<Offer,string>={
+ missed_call_recovery:'Missed-Call Recovery',customer_retention:'Customer Retention',event_promotion:'Event Promotion'};
+export const offerPricing:Record<Offer,string>={
+ missed_call_recovery:'$750 new line · $500 configure existing system · phone/text costs quoted separately',
+ customer_retention:'$500 build from existing tool · $750 build from scratch',
+ event_promotion:'$1,000 one event page · ads, ticket fees and updates extra'};
+export type Tier='A'|'B'|'review';
+export type OfferRow={
+ offer:Offer;leadId:string|null;tier:Tier;botTier:string|null;botScore:number|null;
+ needs:{label:string;quote:string;url:string}[];phoneVerified:boolean;
+ phone:string|null;phoneSourceUrl:string|null;callWindowEt:string|null;timezone:string|null;
+ opener:string|null;ownerQuestion:string|null;
+ event:{name:string|null;date:string|null;weekday:string|null;daysUntil:number|null;expired:boolean;tooSoon:boolean;ticketUrl:string|null}|null;
+ bookingTool:string|null;pricePath:string|null;existingTools:string|null;
+ problems:string[];
+};
+
+type Raw=Record<string,unknown>|null|undefined;
+const EMPTY=/^(|unknown|unverified|none_found|n\/a|na|none)$/i;
+function val(raw:Raw,key:string):string|null{
+ const v=raw?.[key];
+ if(typeof v!=='string')return null;
+ const t=v.trim();
+ return EMPTY.test(t)?null:t;
+}
+function httpUrl(v:string|null):string|null{
+ if(!v)return null;
+ try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)?u.toString():null;}catch{return null;}
+}
+/** The offer a staged row was researched for, from its CSV "offer" column. */
+export function offerOf(raw:Raw):Offer|null{
+ const v=(val(raw,'offer')||'').toLowerCase().replace(/[^a-z_]/g,'');
+ return (OFFERS as readonly string[]).includes(v)?v as Offer:null;
+}
+// Values the prompts use as fake examples. Seeing them means a bot copied the template.
+const EXAMPLE=/\.test\b|\(\d{3}\)\s*555-01\d\d|\b555-01\d\d\b|example\.(com|org)/i;
+const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function isoDay(v:string|null):Date|null{
+ if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+ const d=new Date(v+'T00:00:00Z');
+ return Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==v?null:d;
+}
+/** Calendar date in America/New_York, where Andrew works. */
+export function easternToday(now:Date):Date{
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+ return new Date(parts+'T00:00:00Z');
+}
+
+export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
+ const offer=offerOf(raw);
+ if(!offer)return null;
+ const problems:string[]=[];
+ const needs:OfferRow['needs']=[];
+ for(const n of ['1','2']){
+  const label=val(raw,'need'+n),quote=val(raw,'need'+n+'quote'),url=httpUrl(val(raw,'need'+n+'url'));
+  if(label&&quote&&url)needs.push({label,quote:quote.slice(0,300),url});
+  else if(label&&(!quote||!url))problems.push('Need '+n+' ("'+label.slice(0,60)+'") has no '+(!quote?'quote':'source URL')+', so it does not count.');
+  if(quote&&quote.split(/\s+/).length>40)problems.push('Need '+n+' quote is over 40 words; a quote should be short and exact.');
+ }
+ const phone=val(raw,'phone'),phoneSourceUrl=httpUrl(val(raw,'phonesourceurl'));
+ const phoneVerified=Boolean(phone&&phoneSourceUrl&&phone.replace(/\D/g,'').length>=10);
+ if(phone&&!phoneSourceUrl)problems.push('Phone has no source page, so it is not verified.');
+ if(val(raw,'phoneconflict')==='yes')problems.push('Sources disagree on the phone number; confirm before dialing.');
+ const allText=Object.values(raw||{}).filter((v):v is string=>typeof v==='string').join(' ');
+ if(EXAMPLE.test(allText))problems.push('Contains the prompt\'s fake example values (.test domain or 555-01xx number). Treat the whole row as unreliable.');
+
+ let event:OfferRow['event']=null;
+ if(offer==='event_promotion'){
+  const date=val(raw,'eventdate'),weekday=val(raw,'eventweekday');
+  const d=isoDay(date);
+  const today=easternToday(now);
+  const daysUntil=d?Math.round((d.getTime()-today.getTime())/86400000):null;
+  if(!d)problems.push('Event date is missing or not YYYY-MM-DD.');
+  if(d&&weekday&&WEEKDAYS[d.getUTCDay()].toLowerCase()!==weekday.toLowerCase())
+   problems.push('Weekday "'+weekday+'" does not match '+date+' (a '+WEEKDAYS[d.getUTCDay()]+'). The year may be wrong.');
+  const claimed=Number(val(raw,'daysuntil'));
+  if(daysUntil!==null&&Number.isFinite(claimed)&&Math.abs(claimed-daysUntil)>1)
+   problems.push('Bot said '+claimed+' days until the event; it is '+daysUntil+'.');
+  const expired=daysUntil!==null&&daysUntil<0;
+  if(expired)problems.push('Event date has passed. Held automatically.');
+  event={name:val(raw,'eventname'),date,weekday,daysUntil,expired,tooSoon:daysUntil!==null&&daysUntil>=0&&daysUntil<14,
+   ticketUrl:httpUrl(val(raw,'ticketurl'))};
+ }
+
+ const eventOk=!event||(!event.expired&&event.daysUntil!==null&&event.daysUntil>=14&&!problems.some(p=>p.startsWith('Weekday')));
+ const copied=problems.some(p=>p.startsWith('Contains the prompt'));
+ const reachable=phoneVerified||(offer==='event_promotion'&&Boolean(val(raw,'email')));
+ const tier:Tier=copied||(event?.expired)?'review':
+  needs.length>=2&&phoneVerified&&eventOk?'A':
+  needs.length>=1&&reachable&&(!event||!event.expired)?'B':'review';
+ const botTier=val(raw,'tier');
+ if(botTier&&['A','B'].includes(botTier.toUpperCase())&&botTier.toUpperCase()!==tier)
+  problems.push('Bot claimed Tier '+botTier.toUpperCase()+'; the evidence supports '+(tier==='review'?'review only':'Tier '+tier)+'.');
+ const botScore=Number(val(raw,'score'));
+ return {offer,leadId:val(raw,'leadid'),tier,botTier,botScore:Number.isFinite(botScore)?botScore:null,
+  needs,phoneVerified,phone,phoneSourceUrl,callWindowEt:val(raw,'bestcallwindowet'),timezone:val(raw,'timezone'),
+  opener:val(raw,'opener'),ownerQuestion:val(raw,'ownerquestion'),event,
+  bookingTool:val(raw,'bookingtool'),pricePath:val(raw,'pricepath'),existingTools:val(raw,'existingtoolsseen'),problems};
+}
+
+const tierRank:Record<Tier,number>={A:0,B:1,review:2};
+/** Call order: tier, then earliest call window (ET), then bot score, then soonest event. */
+export function compareOfferRows(a:OfferRow,b:OfferRow):number{
+ const start=(r:OfferRow)=>{const m=r.callWindowEt?.match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):24*60;};
+ return tierRank[a.tier]-tierRank[b.tier]||start(a)-start(b)||(b.botScore??0)-(a.botScore??0)||
+  (a.event?.daysUntil??9999)-(b.event?.daysUntil??9999);
+}
+
+const CALL_SHEET_HEADER=['call_order','lead_id','offer','tier','business_name','city','state','timezone','call_window_et','phone','phone_source_url','contact_name','opener','owner_question','price_to_quote','event_date','days_until','problems','attempt_1_time','attempt_1_result','attempt_2_time','attempt_2_result','status','conversation_notes','demo_slot','quote_sent','deposit_received','do_not_contact','next_step'];
+function csvCell(v:unknown):string{
+ const s=v==null?'':String(v);
+ // Neutralize spreadsheet formulas in researched text.
+ const safe=/^[=+\-@\t\r]/.test(s)?"'"+s:s;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
+export function callSheetCsv(rows:{name:string|null;city:string|null;raw:Raw;row:OfferRow}[]):string{
+ const lines=[CALL_SHEET_HEADER.map(csvCell).join(',')];
+ rows.forEach((x,i)=>{
+  const r=x.row;
+  lines.push([i+1,r.leadId,r.offer,r.tier,x.name,x.city,val(x.raw,'state'),r.timezone,r.callWindowEt,r.phone,r.phoneSourceUrl,
+   val(x.raw,'contactname'),r.opener,r.ownerQuestion,offerPricing[r.offer],r.event?.date,r.event?.daysUntil,r.problems.join(' | '),
+   '','','','','ready_to_call','','','','','no',''].map(csvCell).join(','));
+ });
+ return lines.join('\n')+'\n';
+}
