@@ -45,7 +45,9 @@ export function offerOf(raw:Raw):Offer|null{
 // Values the prompts use as fake examples. Seeing them means a bot copied the template.
 const EXAMPLE=/\.test\b|\(\d{3}\)\s*555-01\d\d|\b555-01\d\d\b|example\.(com|org)/i;
 /** How a verification bot confirmed an open-data business online in its own run. */
-export const IDENTITY_CHECKS=['website_match','booking_profile_match','phone_search_match','facebook_phone_match'];
+export const IDENTITY_CHECKS=['website_match','booking_profile_match','phone_search_match','facebook_phone_match','directory_match'];
+/** Confirmations that show the business exists but not that the business itself publishes the details: Tier B at most. */
+const THIRD_PARTY_IDENTITY=['directory_match','phone_search_match'];
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function isoDay(v:string|null):Date|null{
@@ -120,9 +122,13 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
  if(unconfirmed)problems.push('Kept without an online confirmation (identity_check and identity_url). Treat as unverified.');
  const unverifiedCandidate=notKept||unconfirmed;
  if(rejected)problems.push('Rejected in verification: '+rejected+'.');
+ // Tier B needs at least one need confirmed in verification: generator "data:" needs alone don't count.
+ const confirmedNeeds=needs.length-dataOnly;
+ if(needs.length&&!confirmedNeeds)problems.push('Every need rests on open data only; nothing was confirmed on a page.');
+ const thirdParty=fromOpenData&&THIRD_PARTY_IDENTITY.includes(identity);
  const tier:Tier=copied||rejected||unverifiedCandidate||(event?.expired)?'review':
-  needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk?'A':
-  needs.length>=1&&reachable&&(!event||!event.expired)?'B':'review';
+  needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk&&!thirdParty?'A':
+  confirmedNeeds>=1&&reachable&&(!event||!event.expired)?'B':'review';
  const botTier=val(raw,'tier');
  if(botTier&&['A','B'].includes(botTier.toUpperCase())&&botTier.toUpperCase()!==tier)
   problems.push('Bot claimed Tier '+botTier.toUpperCase()+'; the evidence supports '+(tier==='review'?'review only':'Tier '+tier)+'.');

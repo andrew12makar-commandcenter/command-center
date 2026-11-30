@@ -20,7 +20,7 @@ export const OFFER_CATEGORIES:Record<Offer,string[]>={
   'eyebrow_service','waxing','massage_therapy','day_spa','tanning_salon'],
  event_promotion:['bar','pub','irish_pub','gastropub','cocktail_bar','sports_bar','dive_bar','wine_bar','beer_bar','beer_garden',
   'lounge','music_venue','jazz_and_blues_venue','event_venue','nightlife_venue','dance_club','comedy_club','karaoke_venue',
-  'brewery','distillery','winery','performing_arts_venue','theatre_venue','festival_venue','social_club'],
+  'brewery','distillery','winery','performing_arts_venue','theatre_venue','festival_venue'],
 };
 const REPEAT_INTERVAL:Record<string,string>={
  pet_groomer:'typically every 4-8 weeks',barber:'typically every 2-4 weeks',hair_salon:'typically every 4-8 weeks',
@@ -45,8 +45,13 @@ export function formatPhone(p:string|null|undefined):string{
 const ZIP_TOWN:Record<string,string>={'02134':'Allston','02163':'Allston','02135':'Brighton','02445':'Brookline','02446':'Brookline','02447':'Brookline',
  '02130':'Jamaica Plain','02121':'Dorchester','02122':'Dorchester','02124':'Dorchester','02125':'Dorchester','02119':'Roxbury','02120':'Roxbury',
  '02118':'Boston','02115':'Boston','02116':'Boston','02215':'Boston','02472':'Watertown','02453':'Waltham','02451':'Waltham','02452':'Waltham'};
+// "Boston" alone makes a name search compete with the whole city; neighborhoods search far better.
+const BOSTON_NEIGHBORHOOD:Record<string,string>={'02134':'Allston','02163':'Allston','02135':'Brighton','02129':'Charlestown','02131':'Roslindale',
+ '02130':'Jamaica Plain','02136':'Hyde Park','02132':'West Roxbury','02127':'South Boston','02128':'East Boston','02126':'Mattapan',
+ '02121':'Dorchester','02122':'Dorchester','02124':'Dorchester','02125':'Dorchester','02119':'Roxbury','02120':'Roxbury'};
 export function townOf(city:string|null,postcode:string|null):string{
  const c=(city??'').trim(),zip=(postcode??'').slice(0,5);
+ if(/^boston$/i.test(c)&&BOSTON_NEIGHBORHOOD[zip])return BOSTON_NEIGHBORHOOD[zip];
  if(c&&!/^[A-Z]{2,4}$/.test(c))return c;
  return ZIP_TOWN[zip]??'';
 }
@@ -84,8 +89,10 @@ export type ExclusionReason='suspicious_listing'|'brand'|'closed'|'multi_locatio
 export const MA_AREA_CODES=['617','857','781','339','508','774','978','351','413'];
 // Category noise seen in the data (e.g. a property manager tagged "electrician", an oil distributor tagged "hvac").
 const NOT_SERVICE=/\b(propert(y|ies)|realty|real estate|management|supply|supplies|wholesale|distribut\w*|school|academy|university|college|institute|hospital|apartments?|condominium|oil co|fuel|hardware|manufactur\w*|painting|painters?)\b/i;
+// Franchise networks Overture often leaves without a brand tag (seen in the v3 back-test: Mr. Handyman).
+const FRANCHISE=/\b(mr\.? (handyman|rooter|electric|appliance|sparky)|roto-?rooter|pop-?a-?lock|benjamin franklin plumbing|one hour (heating|air)|ars rescue|precision (garage )?door|aire serv|mosquito joe|molly maid|servpro|stanley steemer|chem-?dry|sport clips|great clips|supercuts|fantastic sams|european wax|hand ?& ?stone|massage envy|elements massage|the joint|drybar|hair cuttery|regis|smartstyle|bubbles salon|portrait innovations|dogtopia|petsmart|petco|scenthound|zoom room|camp bow wow)\b/i;
 export function exclusionReason(p:OverturePlace,counts:Map<string,number>,suspicious:Set<string>=new Set()):ExclusionReason|null{
- if(p.brand)return 'brand';
+ if(p.brand||FRANCHISE.test(p.name))return 'brand';
  if(suspicious.has(phoneDigits(p.phones?.[0]).slice(0,8)))return 'suspicious_listing';
  if(p.operatingStatus&&p.operatingStatus!=='open')return 'closed';
  if((counts.get(normName(p.name))??0)>=2)return 'multi_location';
@@ -94,6 +101,8 @@ export function exclusionReason(p:OverturePlace,counts:Map<string,number>,suspic
  if(!MA_AREA_CODES.includes(phoneDigits(p.phones?.[0]).slice(0,3)))return 'out_of_area';
  if(p.confidence<0.75)return 'low_confidence';
  if(NOT_SERVICE.test(p.name))return 'not_a_service_business';
+ // University venues and venue operators (v3 events back-test): not buyers of a one-event page.
+ if((p.websites??[]).some(u=>/\.edu(\/|$)/i.test(u))||/\b(conservatory|entertainment group|hospitality|restaurant group)\b/i.test(p.name))return 'not_a_service_business';
  return null;
 }
 
@@ -113,7 +122,9 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
  const website=(p.websites??[]).find(u=>!SOCIAL.test(u)&&ownSite(u)&&classifyWebPresence(u).kind==='website')??'';
  const socials=[...(p.socials??[]),...(p.websites??[]).filter(u=>SOCIAL.test(u))];
  const meta=p.datasets.find(d=>d.dataset==='meta'&&d.recordId);
- const facebook=socials.find(u=>/facebook\.com/i.test(u))??(meta?`https://www.facebook.com/${meta.recordId}`:'');
+ // Only a named page (facebook.com/<name>): numeric page IDs always hit the login wall (v3 back-test: 6 of 6).
+ const facebook=socials.find(u=>/facebook\.com\/(?!profile\.php|\d+\/?$|pages\/)[A-Za-z][\w.-]*\/?$/i.test(u))??'';
+ void meta;
  const datasets=[...new Set(p.datasets.map(d=>d.dataset).filter(d=>!/^Overture/.test(d)))];
  const corroboration:string[]=[`overture(${datasets.join('+')||'overture'})`];
  const osm=ctx.corroboration.osm.get(digits);if(osm)corroboration.push('osm:'+osm);
@@ -123,7 +134,7 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
  const independent=corroboration.length;
  const row:CandidateRow={
   lead_id:{missed_call_recovery:'PHN',customer_retention:'RET',event_promotion:'EVT'}[offer]+'-'+String(ctx.index).padStart(3,'0'),
-  offer,tier:'',score:'',business_name:p.name,category:p.category,street:p.street??'',city:townOf(p.city,zipFixed),
+  offer,tier:'',score:'',business_name:p.name,category:p.category,street:(p.street??'').replace(/\s+(#|ste\.?|suite|unit)\s*[\w-]+$/i,'').replace(/\s{2,}/g,' ').trim(),city:townOf(p.city,zipFixed),
   state:(p.region??'').replace(/^US-/,''),postcode:(p.postcode??'').replace(/^(\d{4})(?=$|-)/,'0$1').slice(0,5),timezone:'America/New_York',
   best_call_window_et:DEFAULT_WINDOW[offer],phone,phone_source_url:'',
   phone_corroboration:corroboration.join('; '),phone_verification:independent>=2?'two_sources':'dataset_only',
@@ -143,7 +154,7 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
  }
  if(offer==='customer_retention'){
   Object.assign(row,{need_1:'Repeat-visit business',need_1_quote:`data: category ${p.category.replace(/_/g,' ')} (${REPEAT_INTERVAL[p.category]??'repeat visits'})`,need_1_url:record,
-   repeat_interval:REPEAT_INTERVAL[p.category]??''});
+   repeat_interval:''}); // filled only from the business's own page
  }
  if(offer==='event_promotion'){
   Object.assign(row,{event_name:'',event_date:'',event_weekday:'',event_time:'',days_until:'',event_url:'',ticket_url:'',ticket_price:'',sponsors_named:'',recurring:''});
@@ -158,6 +169,9 @@ export function interleave(rows:CandidateRow[]):CandidateRow[]{
  return out;
 }
 /** Call priority before verification: no website first (Andrew's main targets), then corroborated phones, then data confidence. */
+// Events: venues with their own site and event-led categories first (no-website venues almost never confirm an event).
+const EVENT_LED=['music_venue','jazz_and_blues_venue','comedy_club','theatre_venue','performing_arts_venue','event_venue','nightlife_venue','dance_club','karaoke_venue','brewery','distillery','winery','festival_venue'];
 export function candidatePriority(r:CandidateRow):number{
+ if(r.offer==='event_promotion')return (r.website?100:0)+(EVENT_LED.includes(r.category)?40:0)+(r.phone_verification==='two_sources'?20:0)+Math.round(Number(r.overture_confidence||0)*10);
  return (r.website?0:100)+(r.phone_verification==='two_sources'?20:0)+(r.facebook?5:0)+Math.round(Number(r.overture_confidence||0)*10);
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the three offer candidate lists from open data (no API keys, no cost).
 //
-//   node --experimental-strip-types scripts/offer-candidates.mjs [--parquet <cached Overture places file>] [--out <dir>] [--suppress <csv>] [--priority <csv>]
+//   node --experimental-strip-types scripts/offer-candidates.mjs [--parquet <cached Overture places file>] [--out <dir>] [--suppress <csv>] [--priority <csv>] [--no-web-check]
 //
 // --suppress: a CSV of businesses Andrew already works (any columns; a "phone" column and/or a
 // "business_name"/"name" column, optionally "street"). Matching rows are left out.
@@ -106,6 +106,36 @@ for(const e of priorityList){
 }
 if(priorityList.length)console.log(`Priority list: ${priorityFound.length} of ${priorityList.length} found in open data; not found: ${priorityMissing.join('; ')||'none'}`);
 
+// Check every website on record once before a bot spends lookups on it (v3 back-test: 40% of retention
+// websites were dead, parked, a directory or a booking page). Skip with --no-web-check.
+const BOOKING_HOST=/(^|\.)(booksy|fresha|vagaro|styleseat|glossgenius|schedulicity|acuityscheduling|heygoldie|mindbodyonline|joinblvd|setmore|picktime|square)\.(com|site|pet)$|(^|\.)square\.site$|(^|\.)moego\.pet$/i;
+const DIRECTORY_HOST=/(^|\.)(locality\.com|hub\.biz|trustthisbiz\.com|onbizmap\.com|yelp\.com|groupon\.com|google\.[a-z.]+|mapquest\.com|manta\.com|chamberofcommerce\.com|birdeye\.com|nextdoor\.com)$/i;
+const PARKED=/domain (is )?for sale|buy this domain|this domain (name )?(may be|is) for sale|parked free|hugedomains|sedo\.com|dan\.com|godaddy\.com\/forsale|future home of something quite cool|website coming soon|under construction/i;
+async function checkWebsites(rows){
+ const queue=rows.filter(r=>r.website);let done=0;const tally={};
+ const note=(r,t)=>{r.notes=[r.notes,t].filter(Boolean).join('; ');};
+ async function one(r){
+  const url=r.website;let res,body='';
+  try{res=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(12000),headers:{'user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'}});
+   body=(await res.text()).slice(0,200000);}
+  catch(e){
+   // Only a missing domain or a refused connection means dead; a timeout or reset can be a slow or bot-shy site.
+   const code=e?.cause?.code??e?.code??'';
+   if(['ENOTFOUND','EAI_AGAIN','ECONNREFUSED','ERR_INVALID_URL'].includes(code)||/ENOTFOUND|ECONNREFUSED/.test(String(e?.cause?.message??''))){tally.dead=(tally.dead??0)+1;r.website='';note(r,`website ${url} did not resolve when this list was built`);}
+   else{tally.unreachable=(tally.unreachable??0)+1;note(r,`website ${url} was slow or blocked when this list was built`);}
+   return;}
+  const host=new URL(res.url).hostname.replace(/^www\./,'');
+  if(BOOKING_HOST.test(host)){tally.booking=(tally.booking??0)+1;r.website='';note(r,`website on record is a booking page: ${res.url}`);return;}
+  if(DIRECTORY_HOST.test(host)){tally.directory=(tally.directory??0)+1;r.website='';note(r,`website on record is a directory page: ${res.url}`);return;}
+  if(res.ok&&PARKED.test(body.slice(0,20000))&&body.length<60000){tally.parked=(tally.parked??0)+1;r.website='';note(r,`website ${url} is parked or for sale`);return;}
+  const from=new URL(url).hostname.replace(/^www\./,'');
+  if(host!==from){tally.redirect=(tally.redirect??0)+1;note(r,`website redirects to ${host}`);}
+ }
+ const workers=Array.from({length:24},async()=>{while(queue.length){await one(queue.shift());done++;}});
+ await Promise.all(workers);
+ return tally;
+}
+
 await mkdir(out,{recursive:true});
 const checkedAt=new Date().toISOString().slice(0,10);
 const csvCell=v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';};
@@ -133,7 +163,9 @@ for(const offer of Object.keys(OFFER_CATEGORIES)){
  const rows=kept.filter(p=>!prioIds.has(p.id)).map(p=>buildCandidateRow(p,offer,{corroboration:{osm,licenses,licensesByName},counts,release,checkedAt,index:0}))
   .filter(r=>{const k=phoneDigits(r.phone);if(seen.has(k))return false;seen.add(k);return true;}) // one row per phone number
   .sort((a,b)=>candidatePriority(b)-candidatePriority(a));
- const ordered=[...prio,...interleave(rows)];rows.splice(0,rows.length,...ordered);
+ if(!args.includes('--no-web-check')){const t=await checkWebsites([...prio,...rows]);console.log(`${offer} website check: ${JSON.stringify(t)}`);}
+ rows.sort((a,b)=>candidatePriority(b)-candidatePriority(a)); // re-sort: the website check cleared some websites
+ const ordered=[...prio,...(offer==='event_promotion'?rows:interleave(rows))];rows.splice(0,rows.length,...ordered);
  rows.forEach((r,i)=>{r.lead_id=r.lead_id.replace(/-\d+$/,'-'+String(i+1).padStart(3,'0'));});
  const header=Object.keys(rows[0]??{});
  for(let part=0;part*500<rows.length;part++){
@@ -147,3 +179,4 @@ for(const offer of Object.keys(OFFER_CATEGORIES)){
 await writeFile(join(out,'summary.json'),JSON.stringify(summary,null,2)+'\n');
 console.log(JSON.stringify(summary,null,2));
 console.log('Written to '+out+'. These are candidates to verify, not verified leads.');
+process.exit(0); // open keep-alive sockets from the website check would otherwise hold the process

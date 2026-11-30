@@ -32,7 +32,8 @@ const seen={identity_check:'phone_search_match',identity_url:'https://chamber.ex
 test('a no-website trade gets both data needs, a Facebook page from the Meta record, and is dialable', () => {
  const r=buildCandidateRow(place(),'missed_call_recovery',ctx());
  assert.equal(r.phone,'(617) 332-3235');
- assert.equal(r.facebook,'https://www.facebook.com/999');
+ assert.equal(r.facebook,'',"a numeric Meta page id is not a usable Facebook URL");
+ assert.equal(buildCandidateRow(place({socials:['https://www.facebook.com/auburndaleplumbing']}),'missed_call_recovery',ctx()).facebook,'https://www.facebook.com/auburndaleplumbing');
  assert.match(r.need_1_quote,/^data: no website/);
  assert.match(r.need_2_quote,/one location/);
  assert.equal(r.phone_verification,'dataset_only');
@@ -42,7 +43,10 @@ test('a no-website trade gets both data needs, a Facebook page from the Meta rec
  assert.match(unverified.problems.join(' '),/not been verified/);
  // Kept without naming an online confirmation (the v2 back-test flaw) is still not callable.
  assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept'}),new Date('2026-12-01T14:00:00Z'))!.tier,'review');
- assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
+ // Confirmed online but both needs still data-only: nothing this run found makes it a lead.
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'review');
+ const observed={need_1_quote:'observed: searched "James Holske Electrician" Boston MA, no own website in results',need_1_url:'https://duckduckgo.com/?q=x'};
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen,...observed}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
 });
 
 test('an OpenStreetMap phone match counts as a second source and allows Tier A', () => {
@@ -50,10 +54,12 @@ test('an OpenStreetMap phone match counts as a second source and allows Tier A',
  assert.equal(r.phone_verification,'two_sources');
  assert.match(r.phone_corroboration,/osm:node\/42/);
  // Two sources for the phone, but both needs are still data-only: Tier B until verification confirms them.
- assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'review');
  const confirmed:Record<string,string>={...r,...seen,verify_status:'kept',need_1_quote:'observed: searched "Auburndale Plumbing & Heating Newton MA", no own website found',need_1_url:'https://duckduckgo.com/?q=x',
   need_2_quote:'Family owned since 1962',need_2_url:'https://chamber.example.net/auburndale'};
- assert.equal(evaluateOfferRow(asRaw(confirmed),new Date('2026-12-01T14:00:00Z'))!.tier,'A');
+ // A phone-search or directory confirmation is a third party's page: Tier B at most.
+ assert.equal(evaluateOfferRow(asRaw(confirmed),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
+ assert.equal(evaluateOfferRow(asRaw({...confirmed,identity_check:'facebook_phone_match'}),new Date('2026-12-01T14:00:00Z'))!.tier,'A');
 });
 
 test('a website row leaves the call-instruction need for verification', () => {
@@ -114,4 +120,21 @@ test('search, directory and listing URLs in the website field are not the busine
   assert.equal(buildCandidateRow(place({websites:[u]}),'customer_retention',ctx()).website,'',u);
  }
  assert.equal(buildCandidateRow(place({websites:['https://realbarber.com']}),'customer_retention',ctx()).website,'https://realbarber.com');
+});
+
+test('known franchise names are excluded even without an Overture brand tag', () => {
+ assert.equal(exclusionReason(place({name:'Mr. Handyman of Greater Newton',category:'handyman'}),new Map()),'brand');
+ assert.equal(exclusionReason(place({name:'Great Clips',category:'hair_salon'}),new Map()),'brand');
+ assert.equal(exclusionReason(place(),new Map()),null);
+});
+
+test('Boston addresses get their neighborhood as the town', () => {
+ assert.equal(buildCandidateRow(place({city:'Boston',postcode:'02131'}),'customer_retention',ctx()).city,'Roslindale');
+ assert.equal(buildCandidateRow(place({city:'Newton',postcode:'02466'}),'customer_retention',ctx()).city,'Newton');
+});
+
+test('events: university venues and operators are excluded; suite numbers are stripped from streets', () => {
+ assert.equal(exclusionReason(place({name:'Spingold Theater',category:'theatre_venue',websites:['http://www.brandeis.edu/theater']}),new Map()),'not_a_service_business');
+ assert.equal(exclusionReason(place({name:'Big Night Entertainment Group',category:'nightlife_venue'}),new Map()),'not_a_service_business');
+ assert.equal(buildCandidateRow(place({street:'349 Watertown St #1329'}),'missed_call_recovery',ctx()).street,'349 Watertown St');
 });
