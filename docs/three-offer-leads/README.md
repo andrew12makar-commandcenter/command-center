@@ -1,5 +1,51 @@
 # Three-offer lead system · status and next steps
 
+## CURRENT STATUS · 2026-11-30 ~02:00 ET (read this first; older sections below are history)
+
+Lane handed from Claude (President account) to **ChatGPT** for the final round. The "Bob" handoff (CHAT-607) was actually run on the President account in this worktree and stopped at the Claude 5-hour usage limit. Peyton: CHAT-605 → 606 → 607 → this round's rows (see CHAT log for `commercial-command-center`, Nov 30).
+
+**Current prompts: `prompts-v3/` (v3.1).** Assembled by `tools/build_prompts.py` (header + `00-shared-verification-rules.md` + offer part, with the exact output header read from the candidate CSV). Do not use prompts-v1/v2.
+
+**Since CHAT-607 (commits 62759a4, dfadea0, 80cf2b1, a8d7e4a):**
+- v3 prompts: a row is kept only with an online identity confirmation found in the run (`identity_check` + `identity_url`), using a fixed lookup order and budget; `data:` needs must be replaced by observed evidence; honest openers.
+- Andrew's lists in `inputs/`: `suppress-demo-clients.csv` (15 businesses already demoed or followed up, matched by phone, name, or street + name) and `priority-andrew-lead-generator.csv`. 15 of 27 picks are in the open data and go to the top of their offer. The other 12 have no phone in the data and stay in the Command Center as they are. Generator flags: `--suppress`, `--priority`.
+- Generator: a website check before export (dead domains, booking/directory/search URLs, parked sites), Boston neighborhoods as the town, named Facebook pages only, a franchise blocklist, events filters (.edu, operators, social clubs).
+- Command Center: Tier B needs at least one need confirmed in verification (`data:` alone no longer counts); `directory_match` and `phone_search_match` cap at Tier B; a kept open-data row without `identity_check` + `identity_url` stays uncallable.
+- `tools/verify_leads.py`: no longer overwrites `verify_status`; fails free-host (Google Sites) and Fresha `/lvp/` identities; flags swapped phones; reads pages up to 12 MB.
+- Tests: 377 pass, tsc clean (at commit a8d7e4a).
+
+**Back-test v3 run 1 (40 rows per offer, `backtests/v3-run1/`):**
+- Phone: 10 kept (A2/B8), 30 rejected (25 `not_confirmed_online`).
+- Retention: 16 kept (all B), 24 `not_confirmed_online`. 3 wrong keeps: two Fresha `/lvp/` listings and one unrendered page.
+- Events: 2 kept, both unsafe (an SEO spam page swapped the phone; a free listing counted as a gap).
+
+Top causes, all addressed in v3.1:
+- The quoted-phone search never returns the business.
+- Directory-only businesses had no path to confirmation.
+- The same-name rule only worked one way.
+- Spam and free-host pages were taken as own websites.
+- Fresha `/lvp/` lead listings were taken as booking profiles.
+- JavaScript pages were read as "no booking".
+- The Eventbrite URL wasn't venue-specific.
+- Free walk-in events were counted as gaps.
+
+**Back-test v3.1 run 2 (`backtests/v3-run2/`) was interrupted by the usage limit:**
+- Retention: 40 processed, 32 kept (directory_match 20, website_match 9, booking_profile_match 3).
+- Phone: 29 processed, 10 kept (directory_match 5, website_match 5).
+- Events: not started.
+
+No `issues.md` was written. The retention keep rate jumped (16 → 32), mostly through `directory_match`, so check those keeps for wrong-business matches before trusting them.
+
+**Remaining work (the ChatGPT round):**
+1. Review run-2 keeps (especially `directory_match`).
+2. Run one more full back-test per offer on regenerated lists.
+3. Fix the rules.
+4. Freeze 3 final bot prompts.
+5. Produce the verified CSVs in call order for Tuesday 8 a.m. ET.
+
+Never merge or deploy MR !41 without Andrew's explicit instruction.
+
+
 Owner of this lane now: **Bob (Claude, `bob-claude` macOS user)**, handed over by President Claude on 2026-11-30.
 Branch: `president/three-offer-lead-sections` · MR !41 (draft, target `integration/release-candidate-oct14`). Not merged, not deployed. Peyton: CHAT-605, CHAT-606, plus the handoff row that follows them (`commercial-command-center`, PRJ-10).
 
