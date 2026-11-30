@@ -4,6 +4,7 @@ import {useMemo, useState} from 'react';
 import {Download, Search} from 'lucide-react';
 import {parseCsv} from '@/lib/csv';
 import {offerLabels, type Offer} from '@/lib/offer-leads';
+import {offerSetupGuides} from '@/lib/offer-setup-guides';
 
 type Files = {offer: Offer; ready: string};
 const PAGE_SIZE = 15;
@@ -21,6 +22,7 @@ export default function LeadGenerator({files}: {files: Files[]}) {
   const [offer, setOffer] = useState<Offer>('missed_call_recovery');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
+  const [copyStatus, setCopyStatus] = useState('');
   const lists = useMemo(() => files.map(file => {
     const [headers = [], ...rows] = parseCsv(file.ready);
     return {...file, leads: rows.map(row => Object.fromEntries(headers.map((key, i) => [key, row[i] ?? ''])))};
@@ -42,6 +44,24 @@ export default function LeadGenerator({files}: {files: Files[]}) {
         <span className="muted mt-2 block text-xs">{file.leads.length} ready to call</span>
       </button>)}
     </nav>
+    <section aria-label="ChatGPT setup guides" className="mt-4 grid items-start gap-3 sm:grid-cols-2">
+      {offerSetupGuides.map(guide => <details key={guide.title} className="panel p-4 text-sm"
+        onToggle={() => setCopyStatus('')}>
+        <summary className="cursor-pointer font-medium">{guide.title} setup guide</summary>
+        <button type="button" className="btn mt-3" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(guide.prompt);
+            setCopyStatus(`${guide.title} prompt copied.`);
+          } catch {
+            setCopyStatus('Select and copy the prompt text below.');
+          }
+        }}>Copy prompt</button>
+        <p className="muted mt-2 text-xs" role="status">
+          {copyStatus.startsWith(guide.title) || copyStatus.startsWith('Select') ? copyStatus : ''}
+        </p>
+        <p className="mt-3 whitespace-pre-line leading-6">{guide.prompt}</p>
+      </details>)}
+    </section>
     <section className="panel mt-5 p-4" aria-label={offerLabels[offer]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{offerLabels[offer]}</h2>

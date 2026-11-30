@@ -19,8 +19,8 @@ FOLLOWUP = {
         "Setup starts at $500 with an existing system or $750 from scratch."
     ),
     "event_promotion": (
-        "Who handles registration and the event link you share with guests?",
-        "I can build a dedicated event page with the date, venue and your approved registration method in one place.",
+        "Who’s handling promotion and signups for that event?",
+        "I can build one page guests can open from your social posts, with the event details and the signup route you already use.",
         "A single event page starts at $1,000."
     ),
 }
@@ -71,6 +71,7 @@ def compose(row, owner):
     fact = (f"I saw your listing for {row['event_name']} on {row['event_date']}."
             if row["offer"] == "event_promotion" else f"I saw “{signal}” on your business page.")
     qualifier = ""
+    voicemail_topic = "your customer follow-up"
     if row["offer"] == "missed_call_recovery":
         terms = ("hvac", "plumbing", "roofing", "electrical", "auto repair", "carpet cleaning", "locksmith")
         service = next((t for t in terms if t in signal.lower() or t in row.get("category","").lower()), "service")
@@ -80,6 +81,7 @@ def compose(row, owner):
         if len(signal.split()) == 1:
             qualifier = "Which repeat service would you most want customers to book again?"
     else:
+        voicemail_topic = f"how guests find and sign up for {row['event_name']}"
         qualifier = {
             "DM-only registration": "Are you still taking reservations through Instagram messages?",
             "Broken ticket link": "Is there a replacement for the ticket link?",
@@ -97,5 +99,5 @@ def compose(row, owner):
         f"If there is a gap: {offer} {price}",
         "Close: Would a ten-minute demo today or tomorrow help? What time works?",
         "If they already have it covered: Got it. Thanks for taking the call.",
-        f"Voicemail: Hi, it's Andrew calling for {biz}. I had a quick question about your customer follow-up. You can reach me at [your callback number].",
+        f"Voicemail: Hi, it's Andrew calling for {biz}. I had a quick question about {voicemail_topic}. You can reach me at [your callback number].",
     ])

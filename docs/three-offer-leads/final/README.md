@@ -6,7 +6,7 @@ The checked list has 428 rows, all Tier B discovery. It includes 184 missed-call
 
 ## Open the call lists
 
-In a connected Command Center, open Lead Engine → Lead call lists. Choose one offer to see checked business numbers and their individual call scripts. Use search or download that offer’s checked CSV. The bot attachments and event research files below are available in this folder.
+In a connected Command Center, open Lead Engine → Lead call lists. Choose one offer to see checked business numbers and their individual call scripts. Use search or download that offer’s checked CSV. The two setup guides above the call list are copyable prompts for separate ChatGPT chats. The bot attachments and event research files below are available in this folder.
 
 ## Run the bots
 
