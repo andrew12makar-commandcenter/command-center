@@ -1,0 +1,107 @@
+'use client';
+
+import {useMemo, useState} from 'react';
+import {Download, Search} from 'lucide-react';
+import {parseCsv} from '@/lib/csv';
+import {offerLabels, offerPricing, type Offer} from '@/lib/offer-leads';
+
+type Files = {offer: Offer; queue: string; prompt: string; ready: string; routes: string};
+const toRecords = (source: string) => {
+  const [header = [], ...rows] = parseCsv(source);
+  return rows.map(row => Object.fromEntries(header.map((name, i) => [name, row[i] ?? ''])));
+};
+
+function download(content: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], {type: 'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function LeadGenerator({files}: {files: Files[]}) {
+  const [offer, setOffer] = useState<Offer>('missed_call_recovery');
+  const [view, setView] = useState<'ready'|'queue'>('ready');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [after, setAfter] = useState('');
+  const [size, setSize] = useState(25);
+  const current = files.find(file => file.offer === offer)!;
+  const queueRows = useMemo(() => toRecords(current.queue), [current.queue]);
+  const start = after ? queueRows.findIndex(row => row.lead_id === after) + 1 : 0;
+  const batch = queueRows.slice(start, start + size);
+  const batchIds = new Set(batch.map(row => row.lead_id));
+  const batchCsv = (source: string) => {
+    const [header, ...rows] = parseCsv(source);
+    if (!header) return '';
+    const id = header.indexOf('lead_id');
+    return [header, ...rows.filter(row => batchIds.has(row[id]))]
+      .map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\n') + '\n';
+  };
+  const batchPrompt = batch.length ? current.prompt.replace(/Process only the .*?First five dry-run IDs: [^\n]+/,
+    `Process only the ${batch.length} IDs present, from ${batch[0].lead_id} through ${batch.at(-1)!.lead_id}. Gaps are intentional. Dry-run IDs: ${batch.slice(0,5).map(row => row.lead_id).join(', ')}.`)
+      .replace('process exactly the first five attached rows', 'process the first five attached rows, or the entire attachment if shorter') : '';
+  const records = useMemo(() => toRecords(view === 'ready' ? current.ready : current.queue), [current, view]);
+  const filtered = records.filter(r => [r.business_name, r.city, r.lead_id].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())));
+  const pageSize = 15;
+  const visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
+  const reset = () => { setPage(0); setSearch(''); };
+
+  return <main className="mx-auto max-w-6xl">
+    <p className="kicker">Lead engine</p>
+    <h1 className="mt-2 text-4xl font-semibold">Lead list generator</h1>
+    <p className="muted mt-3 max-w-2xl text-sm">Browse the checked leads and download the exact queue and instructions your research bot needs to continue.</p>
+    <nav aria-label="Business offers" className="mt-6 grid gap-3 sm:grid-cols-3">
+      {files.map(file => <button type="button" key={file.offer} aria-pressed={file.offer === offer}
+        onClick={() => {setOffer(file.offer);setView('ready');setAfter('');reset();}}
+        className={`panel cursor-pointer p-4 text-left ${file.offer === offer ? 'ring-1 ring-cyan-300' : ''}`}>
+        <span className="font-semibold">{offerLabels[file.offer]}</span>
+        <span className="muted mt-2 block text-xs">{toRecords(file.ready).length} ready · {toRecords(file.queue).length} in research</span>
+      </button>)}
+    </nav>
+    <section className="panel mt-5 p-4">
+      <h2 className="font-semibold">{offerLabels[offer]}</h2>
+      <p className="muted mt-1 text-xs">{offerPricing[offer]}</p>
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="text-xs">Resume after<select className="panel mt-1 block p-2 text-sm" value={after} onChange={e => setAfter(e.target.value)}>
+          <option value="">Start of queue</option>{queueRows.map(row => <option key={row.lead_id} value={row.lead_id}>{row.lead_id}</option>)}
+        </select></label>
+        <label className="text-xs">Batch size<select className="panel mt-1 block p-2 text-sm" value={size} onChange={e => setSize(Number(e.target.value))}>
+          {[5,25,50,120].map(n => <option key={n}>{n}</option>)}
+        </select></label>
+        <p className="muted pb-2 text-xs" aria-live="polite">{batch.length} candidates in this batch</p>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button className="btn inline-flex items-center gap-2" disabled={!batch.length} onClick={() => download(batchCsv(current.queue), `${offer}-slice.csv`)}><Download size={15}/> Candidate CSV</button>
+        <button className="btn" disabled={!batch.length} onClick={() => download(batchPrompt, `${offer}-instructions.txt`)}>Bot instructions</button>
+        {current.routes && <button className="btn" disabled={!batch.length} onClick={() => download(batchCsv(current.routes), 'event-routes.csv')}>Instagram routes</button>}
+        <button className="btn" disabled={!toRecords(current.ready).length} onClick={() => download(current.ready, `${offer}-import.csv`)}>Checked call list</button>
+      </div>
+    </section>
+    <section className="panel mt-5 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2" aria-label="List view">
+          <button className="btn" aria-pressed={view === 'ready'} onClick={() => {setView('ready');reset();}}>Ready to call</button>
+          <button className="btn" aria-pressed={view === 'queue'} onClick={() => {setView('queue');reset();}}>Research queue</button>
+        </div>
+        <label className="flex items-center gap-2 rounded-lg border border-[#34505c] px-3 py-2"><Search size={16} aria-hidden="true"/><input aria-label="Find a business" placeholder="Find a business" value={search} onChange={e => {setSearch(e.target.value);setPage(0);}}/></label>
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="muted"><tr><th className="p-2">Business</th><th className="p-2">City</th><th className="p-2">{view === 'ready' ? 'Checked phone' : 'Lead ID'}</th><th className="p-2">Identity source</th></tr></thead>
+          <tbody>{visible.map(row => <tr key={row.lead_id} className="border-t border-[#243745]">
+            <td className="p-2 font-medium">{row.business_name}</td><td className="p-2">{row.city}</td>
+            <td className="p-2">{view === 'ready' ? row.phone : row.lead_id}</td><td className="p-2">{row.identity_url.startsWith('https://') || row.identity_url.startsWith('http://') ? <a className="text-cyan-300 underline" href={row.identity_url} target="_blank" rel="noreferrer">Business source</a> : 'Pending'}</td>
+          </tr>)}</tbody>
+        </table>
+        {!visible.length && <p className="muted p-3 text-sm">{search ? 'No matches.' : 'No verified leads for this offer yet. Open the research queue to see candidates.'}</p>}
+      </div>
+      <div className="muted mt-4 flex flex-wrap items-center gap-3 text-xs">
+        <span>{visible.length ? page * pageSize + 1 : 0}–{page * pageSize + visible.length} of {filtered.length}</span>
+        <button className="btn" disabled={!page} onClick={() => setPage(page-1)}>Previous</button>
+        <button className="btn" disabled={(page+1)*pageSize >= filtered.length} onClick={() => setPage(page+1)}>Next</button>
+      </div>
+    </section>
+  </main>;
+}

@@ -33,6 +33,7 @@ const sections = [
       { href: '/app/discovery/government-map', label: 'Government map', icon: ScanSearch },
       { href: '/app/discovery/overture', label: 'Market map', icon: ScanSearch },
       { href: '/app/leads/import', label: 'Lead intake', icon: Upload },
+      { href: '/app/leads/offers/generator', label: 'Lead list generator', icon: ListChecks },
       { href: '/app/opportunities', label: 'Opportunity Board', icon: ArrowUpRight },
       { href: '/app/rehearsal', label: 'Intake rehearsal', icon: PlayCircle },
     ],
@@ -58,7 +59,7 @@ const sections = [
 
 function isCurrentPath(pathname: string, href: string) {
   if (href === '/app') return pathname === href;
-  if (href === '/app/leads') return pathname === href || pathname.startsWith('/app/leads/') && pathname !== '/app/leads/shortlist' && pathname !== '/app/leads/import';
+  if (href === '/app/leads') return pathname === href || pathname.startsWith('/app/leads/') && pathname !== '/app/leads/shortlist' && pathname !== '/app/leads/import' && !pathname.startsWith('/app/leads/offers/');
   return pathname === href || pathname.startsWith(href + '/');
 }
 

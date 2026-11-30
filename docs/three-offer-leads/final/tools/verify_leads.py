@@ -292,7 +292,8 @@ def main(args):
     if not inputs:
         sys.exit("Run tools/build_prompts.py to create the three input slices.")
     prepared = {}
-    for file in (root/"bots").glob("*-slice.csv"):
+    sources = list((root/"bots").glob("*-slice.csv")) + list((root/"results/ready-baseline").glob("*.csv"))
+    for file in sources:
         with file.open(newline="") as f:
             prepared.update((r["lead_id"], r) for r in csv.DictReader(f))
     rows_by_file = []

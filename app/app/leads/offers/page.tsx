@@ -64,6 +64,7 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<Pa
   <p className="kicker">Three-offer call lists</p>
   <h1 className="mt-3 text-4xl font-semibold">{offerLabels[offer]}</h1>
   <p className="muted mt-2 text-sm">{offerPricing[offer]}</p>
+  <Link className="mt-3 inline-block text-sm text-cyan-300 underline" href="/app/leads/offers/generator">Open lead list generator</Link>
   <nav className="mt-5 flex flex-wrap gap-2" aria-label="Offers">{OFFERS.map(o=>
    <Link key={o} href={'/app/leads/offers?offer='+o} aria-current={o===offer?'page':undefined}
     className={'rounded-full border px-3 py-1.5 text-sm '+(o===offer?'border-cyan-400 text-cyan-200':'border-[#34505c] text-[#b8cbd3]')}>{offerLabels[o]} ({counts[o]})</Link>)}</nav>
