@@ -135,7 +135,7 @@ test('Brighton Cellar & Gourmet r1 is one Client Demo on GitLab with the verifie
   assert.match(site.client, /569 Washington Street, Brighton, MA 02135/);
   assert.match(site.summary, /^Client Demo 06/);
   assert.equal(site.liveUrl, 'https://r1.brighton-cellar-gourmet-preview.pages.dev');
-  assert.equal(site.pinnedUrl, 'https://61407071.brighton-cellar-gourmet-preview.pages.dev');
+  assert.equal(site.pinnedUrl, 'https://9f97001d.brighton-cellar-gourmet-preview.pages.dev');
   assert.match(site.hosting, /Cloudflare Pages.*brighton-cellar-gourmet-preview/);
   assert.equal(repoUrl(site), 'https://gitlab.com/andrew-makar-personal-projects-group/brighton-cellar-gourmet');
   assert.equal(branchUrl(site, 'r1'), 'https://gitlab.com/andrew-makar-personal-projects-group/brighton-cellar-gourmet/-/tree/r1');
