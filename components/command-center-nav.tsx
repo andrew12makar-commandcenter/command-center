@@ -12,6 +12,7 @@ import {
   ListChecks,
   PanelsTopLeft,
   PlayCircle,
+  Presentation,
   ScanSearch,
   Target,
   Upload,
@@ -45,6 +46,7 @@ const sections = [
       { href: '/app/intelligence', label: 'Website Intelligence', icon: Activity },
       { href: '/app/demos', label: 'Demo Studio', icon: PanelsTopLeft },
       { href: '/app/client-sites', label: 'Client Builds & Demos', icon: Globe },
+      { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
     ],
   },
   {
