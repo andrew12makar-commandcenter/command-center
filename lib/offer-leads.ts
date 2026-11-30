@@ -44,6 +44,8 @@ export function offerOf(raw:Raw):Offer|null{
 }
 // Values the prompts use as fake examples. Seeing them means a bot copied the template.
 const EXAMPLE=/\.test\b|\(\d{3}\)\s*555-01\d\d|\b555-01\d\d\b|example\.(com|org)/i;
+/** How a verification bot confirmed an open-data business online in its own run. */
+export const IDENTITY_CHECKS=['website_match','booking_profile_match','phone_search_match','facebook_phone_match'];
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function isoDay(v:string|null):Date|null{
@@ -109,8 +111,14 @@ export function evaluateOfferRow(raw:Raw,now:Date=new Date()):OfferRow|null{
  const reachable=phoneDialable||(offer==='event_promotion'&&Boolean(val(raw,'email')));
  const rejected=val(raw,'rejectreason');
  // Rows from the open-data candidate lists must pass the verification pass first.
- const unverifiedCandidate=val(raw,'sourcetype')==='overture'&&val(raw,'verifystatus')!=='kept'&&!rejected;
- if(unverifiedCandidate)problems.push('Candidate from open data that has not been verified yet. Run the verification bot first.');
+ const fromOpenData=val(raw,'sourcetype')==='overture';
+ const notKept=fromOpenData&&val(raw,'verifystatus')!=='kept'&&!rejected;
+ if(notKept)problems.push('Candidate from open data that has not been verified yet. Run the verification bot first.');
+ // A kept open-data row must name the online confirmation the bot found in its run (v2 kept rows on data alone).
+ const identity=(val(raw,'identitycheck')||'').toLowerCase();
+ const unconfirmed=fromOpenData&&!notKept&&!rejected&&!(IDENTITY_CHECKS.includes(identity)&&httpUrl(val(raw,'identityurl')));
+ if(unconfirmed)problems.push('Kept without an online confirmation (identity_check and identity_url). Treat as unverified.');
+ const unverifiedCandidate=notKept||unconfirmed;
  if(rejected)problems.push('Rejected in verification: '+rejected+'.');
  const tier:Tier=copied||rejected||unverifiedCandidate||(event?.expired)?'review':
   needs.length>=2&&dataOnly===0&&phoneVerified&&eventOk?'A':

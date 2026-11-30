@@ -111,3 +111,16 @@ test('a row rejected during verification is never callable', () => {
  assert.equal(r.tier,'review');
  assert.match(r.problems.join(' '),/lead_gen_site/);
 });
+
+test('open-data rows: not callable until kept, and kept needs an online confirmation from the run', () => {
+ const od={...phoneRow,source_type:'overture'};
+ assert.equal(evaluateOfferRow(raw(od),NOW)!.tier,'review');
+ const noProof=evaluateOfferRow(raw({...od,verify_status:'kept'}),NOW)!;
+ assert.equal(noProof.tier,'review');
+ assert.match(noProof.problems.join(' '),/without an online confirmation/);
+ const badValue=evaluateOfferRow(raw({...od,verify_status:'kept',identity_check:'data_only',identity_url:'https://plumber.example.net'}),NOW)!;
+ assert.equal(badValue.tier,'review');
+ const ok=evaluateOfferRow(raw({...od,verify_status:'kept',identity_check:'website_match',identity_url:'https://plumber.example.net/contact'}),NOW)!;
+ assert.equal(ok.tier,'A');
+ assert.deepEqual(ok.problems,[]);
+});

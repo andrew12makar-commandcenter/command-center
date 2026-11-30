@@ -27,6 +27,8 @@ test('excludes brands, closed places, chains and category noise', () => {
  assert.equal(exclusionReason(place(),locationCounts([place()])),null);
 });
 
+const seen={identity_check:'phone_search_match',identity_url:'https://chamber.example.net/auburndale'};
+
 test('a no-website trade gets both data needs, a Facebook page from the Meta record, and is dialable', () => {
  const r=buildCandidateRow(place(),'missed_call_recovery',ctx());
  assert.equal(r.phone,'(617) 332-3235');
@@ -38,7 +40,9 @@ test('a no-website trade gets both data needs, a Facebook page from the Meta rec
  const unverified=evaluateOfferRow(asRaw(r),new Date('2026-12-01T14:00:00Z'))!;
  assert.equal(unverified.tier,'review');
  assert.match(unverified.problems.join(' '),/not been verified/);
- assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept'}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
+ // Kept without naming an online confirmation (the v2 back-test flaw) is still not callable.
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept'}),new Date('2026-12-01T14:00:00Z'))!.tier,'review');
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
 });
 
 test('an OpenStreetMap phone match counts as a second source and allows Tier A', () => {
@@ -46,8 +50,8 @@ test('an OpenStreetMap phone match counts as a second source and allows Tier A',
  assert.equal(r.phone_verification,'two_sources');
  assert.match(r.phone_corroboration,/osm:node\/42/);
  // Two sources for the phone, but both needs are still data-only: Tier B until verification confirms them.
- assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept'}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
- const confirmed:Record<string,string>={...r,verify_status:'kept',need_1_quote:'observed: searched "Auburndale Plumbing & Heating Newton MA", no own website found',need_1_url:'https://duckduckgo.com/?q=x',
+ assert.equal(evaluateOfferRow(asRaw({...r,verify_status:'kept',...seen}),new Date('2026-12-01T14:00:00Z'))!.tier,'B');
+ const confirmed:Record<string,string>={...r,...seen,verify_status:'kept',need_1_quote:'observed: searched "Auburndale Plumbing & Heating Newton MA", no own website found',need_1_url:'https://duckduckgo.com/?q=x',
   need_2_quote:'Family owned since 1962',need_2_url:'https://chamber.example.net/auburndale'};
  assert.equal(evaluateOfferRow(asRaw(confirmed),new Date('2026-12-01T14:00:00Z'))!.tier,'A');
 });

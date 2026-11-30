@@ -6,8 +6,11 @@ For every row it re-opens the cited pages and checks:
   - each need quote appears on its need URL
   - event rows: the date is not past and the weekday matches the date
   - no fake example values copied from the prompt (.test domains, 555-01xx numbers)
-It writes <file>.verified.csv with three extra columns: verify_status (PASS / CHECK / FAIL),
-verify_notes, verified_at. Import that file instead of the original.
+  - open-data rows: the bot kept them with an online confirmation (identity_check + identity_url),
+    and identity_url still shows the business's phone digits or name
+It writes <file>.checked.csv with three extra columns: morning_check (PASS / CHECK / FAIL),
+morning_notes, morning_checked_at. (The bot's own verify_status / verified_at columns are kept
+unchanged: the Command Center needs verify_status=kept.) Import the PASS rows of that file.
 
 Usage:  python3 -I verify_leads.py phone_leads.csv retention_leads.csv event_leads.csv
 """
@@ -51,6 +54,12 @@ def quote_found(quote, page):
     p = norm(page)
     return any(' '.join(words[i:i + 6]) in p for i in range(0, len(words) - 5))
 
+IDENTITY_CHECKS = ('website_match', 'booking_profile_match', 'phone_search_match', 'facebook_phone_match')
+NAME_STOP = {'the', 'inc', 'llc', 'co', 'corp', 'company', 'ltd', 'and'}
+
+def name_words(name):
+    return [w for w in norm(name).split() if w not in NAME_STOP]
+
 def check(row, today):
     notes, fail, check_ = [], False, False
     blob = ' '.join(row.values())
@@ -72,6 +81,21 @@ def check(row, today):
             fail = True; notes.append('phone has no source page')
     if row.get('verify_status', '').strip() == 'rejected':
         return 'FAIL', 'rejected in verification: ' + row.get('reject_reason', '')
+    if row.get('source_type', '').strip() == 'overture':
+        if row.get('verify_status', '').strip() != 'kept':
+            return 'FAIL', 'open-data row was not verified by the bot'
+        ident, iurl = row.get('identity_check', '').strip(), row.get('identity_url', '').strip()
+        if ident not in IDENTITY_CHECKS or not iurl.startswith(('http://', 'https://')):
+            return 'FAIL', 'kept without an online confirmation (identity_check / identity_url)'
+        page = fetch(iurl)
+        if page is None:
+            check_ = True; notes.append(f'identity page ({ident}) could not be opened; Facebook often blocks scripts')
+        else:
+            words = name_words(row.get('business_name', ''))
+            text = text_of(page)
+            name_ok = bool(words) and all(w in norm(text).split() for w in words)
+            if not (len(phone) == 10 and phone in re.sub(r'\D', '', page)) and not name_ok:
+                fail = True; notes.append('identity page shows neither the phone nor the business name')
     for n in ('1', '2'):
         q, u = row.get(f'need_{n}_quote', ''), row.get(f'need_{n}_url', '').strip()
         if not q.strip() or q.strip().upper() in ('UNKNOWN', 'UNVERIFIED') or not u or 'overturemaps' in u:
@@ -108,13 +132,13 @@ def main(paths):
             continue
         with ThreadPoolExecutor(8) as ex:
             results = list(ex.map(lambda r: check(r, today), rows))
-        out = path.rsplit('.', 1)[0] + '.verified.csv'
-        fields = list(rows[0].keys()) + ['verify_status', 'verify_notes', 'verified_at']
+        out = path.rsplit('.', 1)[0] + '.checked.csv'
+        fields = list(rows[0].keys()) + ['morning_check', 'morning_notes', 'morning_checked_at']
         with open(out, 'w', newline='', encoding='utf-8') as f:
             w = csv.DictWriter(f, fieldnames=fields, quoting=csv.QUOTE_ALL)
             w.writeheader()
             for r, (s, n) in zip(rows, results):
-                w.writerow({**r, 'verify_status': s, 'verify_notes': n, 'verified_at': stamp})
+                w.writerow({**r, 'morning_check': s, 'morning_notes': n, 'morning_checked_at': stamp})
         counts = {s: sum(1 for x, _ in results if x == s) for s in ('PASS', 'CHECK', 'FAIL')}
         print(f'{path}: {len(rows)} rows · PASS {counts["PASS"]} · CHECK {counts["CHECK"]} · FAIL {counts["FAIL"]} → {out}')
         for r, (s, n) in zip(rows, results):

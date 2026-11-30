@@ -128,7 +128,7 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
   location_count:String(ctx.counts.get(normName(p.name))??1),
   need_1:'',need_1_quote:'',need_1_url:'',need_2:'',need_2_quote:'',need_2_url:'',
   phone_conflict:'',contact_name:'',contact_role:'',contact_source_url:'',tue_hours_local:'',existing_tools_seen:'',
-  booking_tool:'',booking_url:'',price_path:'',repeat_interval:'',identity_check:'',
+  booking_tool:'',booking_url:'',price_path:'',repeat_interval:'',identity_check:'',identity_url:'',
   opener:'',owner_question:OWNER_QUESTION[offer],next_action:'verify',verify_status:'',reject_reason:'',pages_opened:'',verified_at:'',source_url:record,source_type:'overture',
   checked_at:ctx.checkedAt,
   government_record:licByName?`City of Boston Licensing Board ${licByName.licenseNum} · ${licByName.type} · ${licByName.name}${licByName.address?' · '+licByName.address:''}`:'',
