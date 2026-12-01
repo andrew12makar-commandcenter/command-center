@@ -1,6 +1,7 @@
 import { createServerClient, type CookieMethodsServer } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { hasSupabaseConfig } from './lib/supabase/config';
+import { CALLER_HOME, NO_ACCESS_PATH, callerMayOpen } from './lib/lead-intake-access';
 
 export async function proxy(request: NextRequest) {
   if (!hasSupabaseConfig()) return NextResponse.next({ request });
@@ -19,7 +20,25 @@ export async function proxy(request: NextRequest) {
     { cookies: adapter }
   );
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user && (request.nextUrl.pathname === '/app' || request.nextUrl.pathname.startsWith('/app/'))) {
+  const path = request.nextUrl.pathname;
+  const appPath = path === '/app' || path.startsWith('/app/');
+  // Signed in but not a workspace member (for example a Lead Intake caller): only the
+  // Three-Way Scaled Business pages open; everything else shows the No access page.
+  // The pages and the database check again on their own.
+  if (user && appPath) {
+    const { data: membership } = await supabase.from('organization_members')
+      .select('role').eq('user_id', user.id).limit(1).maybeSingle();
+    if (!membership && !callerMayOpen(path)) {
+      const target = request.nextUrl.clone();
+      target.search = '';
+      let next: NextResponse;
+      if (path === '/app' || path === '/app/') { target.pathname = CALLER_HOME; next = NextResponse.redirect(target); }
+      else { target.pathname = NO_ACCESS_PATH; next = NextResponse.rewrite(target); }
+      response.cookies.getAll().forEach((cookie) => next.cookies.set(cookie));
+      return next;
+    }
+  }
+  if (!user && appPath) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.search = '';

@@ -4,6 +4,12 @@ import {useState, useTransition} from 'react';
 import {saveLeadCallStatus} from '@/app/app/leads/offers/generator/actions';
 import {CALL_STATUSES, NOTES_MAX, notesUnlocked, type CallRecord, type CallStatus} from '@/lib/lead-call-status';
 
+function lastUpdate(record: CallRecord) {
+  if (!record.updatedAt || !record.by) return '';
+  const when = new Date(record.updatedAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York'});
+  return `Updated by ${record.by} · ${when}`;
+}
+
 export default function LeadCallStatusCell({offer, leadId, business, record, onChange}: {
   offer: string; leadId: string; business: string; record: CallRecord; onChange: (next: CallRecord) => void;
 }) {
@@ -18,7 +24,7 @@ export default function LeadCallStatusCell({offer, leadId, business, record, onC
     setMessage('Saving…');
     start(async () => {
       const result = await saveLeadCallStatus({offer, leadId, status, notes});
-      if (result.ok) { onChange({status, notes, updatedAt: result.updatedAt}); setMessage('Saved'); }
+      if (result.ok) { onChange({status, notes, updatedAt: result.updatedAt, by: 'you'}); setMessage('Saved'); }
       else { onChange(previous); setDraft(previous.notes); setMessage(result.error); }
     });
   }
@@ -35,6 +41,6 @@ export default function LeadCallStatusCell({offer, leadId, business, record, onC
       onChange={e => setDraft(e.target.value)}
       onBlur={() => { if (unlocked && draft.trim() !== record.notes) save(record.status, draft.trim()); }}
       className="rounded-lg border border-[#34505c] bg-transparent px-2 py-1.5 text-xs leading-5 disabled:cursor-not-allowed disabled:opacity-50"/>
-    <p className="muted min-h-4 text-xs" role="status">{message}</p>
+    <p className="muted min-h-4 text-xs" role="status">{message || lastUpdate(record)}</p>
   </div>;
 }

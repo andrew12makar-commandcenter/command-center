@@ -16,7 +16,7 @@ export const CALL_STATUSES=[
 export type CallStatus=typeof CALL_STATUSES[number][0];
 export const DEFAULT_CALL_STATUS:CallStatus='not_called';
 export const NOTES_MAX=2000;
-export type CallRecord={status:CallStatus;notes:string;updatedAt:string|null};
+export type CallRecord={status:CallStatus;notes:string;updatedAt:string|null;by?:string|null};
 
 export const callKey=(offer:string,leadId:string)=>`${offer}:${leadId}`;
 export const notesUnlocked=(status:CallStatus)=>status!==DEFAULT_CALL_STATUS;
