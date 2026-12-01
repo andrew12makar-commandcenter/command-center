@@ -38,3 +38,13 @@ test('migration 0010 keeps callers out of member tables and limits them to call 
   assert.match(sql, /security definer set search_path=''/);
   assert.match(sql, /revoke all on function public\.grant_lead_intake_access\(text,text\) from public, anon/);
 });
+
+test('migration 0011 keeps an append-only history of every call status change', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/0011_offer_lead_call_status_history.sql', import.meta.url), 'utf8');
+  assert.match(sql, /after insert or update or delete on public\.offer_lead_call_status/);
+  assert.match(sql, /grant select on public\.offer_lead_call_status_history to authenticated;/);
+  assert.doesNotMatch(sql, /grant[^;]*(insert|update|delete)[^;]*offer_lead_call_status_history/i, 'app users must never change history');
+  assert.doesNotMatch(sql, /create policy[^;]*offer_lead_call_status_history[^;]*for (insert|update|delete|all)/i);
+  assert.match(sql, /security definer set search_path=''/);
+  assert.match(sql, /'snapshot'/, 'existing notes are copied in when history starts');
+});

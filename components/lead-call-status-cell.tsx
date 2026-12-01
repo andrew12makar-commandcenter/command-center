@@ -1,13 +1,38 @@
 'use client';
 
 import {useState, useTransition} from 'react';
-import {saveLeadCallStatus} from '@/app/app/leads/offers/generator/actions';
+import {loadLeadCallHistory, saveLeadCallStatus, type CallHistoryEntry} from '@/app/app/leads/offers/generator/actions';
 import {CALL_STATUSES, NOTES_MAX, notesUnlocked, type CallRecord, type CallStatus} from '@/lib/lead-call-status';
+
+const LABEL: Record<string, string> = Object.fromEntries(CALL_STATUSES);
+const when = (iso: string) => new Date(iso).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York'});
 
 function lastUpdate(record: CallRecord) {
   if (!record.updatedAt || !record.by) return '';
-  const when = new Date(record.updatedAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York'});
-  return `Updated by ${record.by} · ${when}`;
+  return `Updated by ${record.by} · ${when(record.updatedAt)}`;
+}
+
+// Every saved version of this lead's status and notes (kept even if a note is later cleared).
+function CallHistory({offer, leadId, business}: {offer: string; leadId: string; business: string}) {
+  const [entries, setEntries] = useState<CallHistoryEntry[] | null>(null);
+  const [error, setError] = useState('');
+  const [pending, start] = useTransition();
+  return <details className="text-xs" onToggle={e => {
+    if (!(e.currentTarget as HTMLDetailsElement).open) return;
+    start(async () => { const r = await loadLeadCallHistory({offer, leadId}); if (r.ok) { setEntries(r.entries); setError(''); } else setError(r.error); });
+  }}>
+    <summary className="cursor-pointer text-cyan-300" aria-label={`History for ${business}`}>History</summary>
+    {pending && <p className="muted mt-1">Loading…</p>}
+    {error && <p role="alert" className="mt-1 text-red-300">{error}</p>}
+    {entries && (entries.length === 0 ? <p className="muted mt-1">No saved versions yet.</p> :
+      <ol className="mt-2 max-h-56 space-y-2 overflow-y-auto border-l border-[#2c4350] pl-3">
+        {entries.map((h, i) => <li key={i}>
+          <p className="muted">{when(h.at)} · {h.by}{h.action === 'deleted' ? ' · deleted' : ''}</p>
+          <p className="font-medium">{LABEL[h.status] ?? h.status}</p>
+          {h.notes && <p className="whitespace-pre-line leading-5">{h.notes}</p>}
+        </li>)}
+      </ol>)}
+  </details>;
 }
 
 export default function LeadCallStatusCell({offer, leadId, business, record, onChange}: {
@@ -42,5 +67,6 @@ export default function LeadCallStatusCell({offer, leadId, business, record, onC
       onBlur={() => { if (unlocked && draft.trim() !== record.notes) save(record.status, draft.trim()); }}
       className="rounded-lg border border-[#34505c] bg-transparent px-2 py-1.5 text-xs leading-5 disabled:cursor-not-allowed disabled:opacity-50"/>
     <p className="muted min-h-4 text-xs" role="status">{message || lastUpdate(record)}</p>
+    {record.updatedAt && <CallHistory offer={offer} leadId={leadId} business={business}/>}
   </div>;
 }
