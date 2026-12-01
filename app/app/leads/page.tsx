@@ -42,7 +42,7 @@ export default async function LeadsPage({searchParams}:{searchParams:Promise<Par
   <div className="flex flex-wrap items-end justify-between gap-5">
    <div><p className="kicker">Source-aware prospect intelligence</p><h1 className="mt-3 text-4xl font-semibold">Business CRM</h1>
     <p className="muted mt-3">Every company can be searched across the full database, not merely the latest loaded records.</p></div>
-   <div className="flex flex-wrap gap-3"><Link className="btn" href="/app/leads/import">Import / review</Link><Link className="btn" href="/app/leads/new">+ Add business</Link></div>
+   <div className="flex flex-wrap gap-3"><Link className="btn" href="/app/leads/offers">Offer call lists</Link><Link className="btn" href="/app/leads/import">Import / review</Link><Link className="btn" href="/app/leads/new">+ Add business</Link></div>
   </div>
   <section className="panel mt-8 p-5">
    <form method="get" action="/app/leads" className="grid gap-3 md:grid-cols-[1fr_170px_170px_150px_auto]">
