@@ -138,7 +138,7 @@
 "PHN-1022","Ike Electric Inc","slice-04","B","website_match","kept","script","https://www.ikeelec.com/contact name=1.00['ike'] phone=True"
 "PHN-1023","Michael Grella Plumbing & Heating","slice-04","B","website_match","kept","script","https://www.mgrellaplumbing.com/ name=1.00['michael', 'grella'] phone=True"
 "PHN-1024","William J Mcgrath Electrical Contractors","slice-04","B","website_match","kept","script","https://www.mcgrathelectricalcontractors.com/ name=0.50['mcgrath'] phone=True"
-"PHN-1030","Dellorfon Electric Co","slice-04","B","website_match","held_unverified_site_blocked","browser","BLOCKED 000/0w https://www.dellorfonelectric.com/"
+"PHN-1030","Dellorfon Electric Co","slice-04","B","website_match","kept","andrew_confirmed","BLOCKED 000/0w https://www.dellorfonelectric.com/"
 "PHN-1032","Gray Co","slice-04","B","website_match","kept","script","https://www.graycoplumbingandheating.com/ name=1.00['gray'] phone=True"
 "PHN-1037","Sitko Inc","slice-04","B","website_match","kept","script","https://sitkoinc.com/ name=1.00['sitko'] phone=True"
 "PHN-1040","Proto Home Service Plumbing Heating & Cooling","slice-04","B","website_match","duplicate_business_of_PHN-716","script","https://www.protohomeservice.com/ name=1.00['proto', 'home', 'cooling'] phone=True"
