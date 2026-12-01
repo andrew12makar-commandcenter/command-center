@@ -1,0 +1,51 @@
+lead_id,business_name,identity_check,check,notes
+RET-004,City Tails,directory_match,PASS,name + phone re-confirmed on identity page
+RET-013,Nail Maxx Co,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-019,1st Yard Barbers,website_match,CHECK,identity page not readable by script (406); bot opened it in a browser
+RET-021,Tina's Hair Salon,website_match,CHECK,identity page not readable by script (406); bot opened it in a browser
+RET-029,En Salon,website_match,CHECK,identity page not readable by script (406); bot opened it in a browser
+RET-031,Deep Blue Hair Studio,website_match,PASS,name + phone re-confirmed on identity page
+RET-035,The Thai House Massage and Spa,website_match,CHECK,identity page not readable by script (308); bot opened it in a browser
+RET-041,Maria's Hair Fashion,directory_match,PASS,name + phone re-confirmed on identity page
+RET-047,Misrak Beauty Salon,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-049,Evie Salon Studio,website_match,FAIL,phone digits not on identity page
+RET-051,Salon Milage,website_match,CHECK,identity page not readable by script (308); bot opened it in a browser
+RET-059,Salon Luna,website_match,CHECK,identity page not readable by script (200); bot opened it in a browser
+RET-063,Lindsay Griffin + Co,directory_match,PASS,name + phone re-confirmed on identity page
+RET-069,Persona Salon,website_match,PASS,name + phone re-confirmed on identity page
+RET-075,Solar Lashes & Nails Spa,website_match,PASS,name + phone re-confirmed on identity page
+RET-077,Michael Albor Salon,website_match,PASS,name + phone re-confirmed on identity page
+RET-085,Street Salon and Barber Shop,website_match,FAIL,phone digits not on identity page
+RET-087,V&O Salon,website_match,CHECK,identity page not readable by script (308); bot opened it in a browser
+RET-091,Tribe Barber,website_match,CHECK,identity page not readable by script (308); bot opened it in a browser
+RET-093,Clarendon Barbers,website_match,FAIL,phone digits not on identity page
+RET-099,Bradley & Diegel Salon,website_match,PASS,name + phone re-confirmed on identity page
+RET-103,Blackroom Salon,website_match,FAIL,phone digits not on identity page
+RET-105,Zina's Hair Salon,website_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-109,Bliss Nails Station Landing,website_match,PASS,name + phone re-confirmed on identity page
+RET-117,Sebastian's Barber Shop,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-121,Glo Studios,directory_match,PASS,name + phone re-confirmed on identity page
+RET-123,Allure Hair Studio,directory_match,PASS,name + phone re-confirmed on identity page
+RET-131,Sain Visage Skin Care Salon,directory_match,CHECK,identity page not readable by script (404); bot opened it in a browser
+RET-133,James Joseph Studio,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-139,Serenity Nail Spa,website_match,PASS,name + phone re-confirmed on identity page
+RET-145,Perfect 10 Unisex Salon,website_match,CHECK,identity page not readable by script (200); bot opened it in a browser
+RET-149,The Continental By The Doggy Port,website_match,PASS,name + phone re-confirmed on identity page
+RET-153,Lord's & Lady's Hair Salon,website_match,PASS,name + phone re-confirmed on identity page
+RET-161,Dazzles Hair Salon,directory_match,PASS,name + phone re-confirmed on identity page
+RET-163,Zen Therapeutic Massage & Bodywork,website_match,PASS,name + phone re-confirmed on identity page
+RET-167,Binta Africa Hair Braiding,directory_match,PASS,name + phone re-confirmed on identity page
+RET-169,Exotic Nails & Designs,directory_match,PASS,name + phone re-confirmed on identity page
+RET-171,New Nail and Spa,website_match,PASS,name + phone re-confirmed on identity page
+RET-173,Advanced Coatings and Detailing,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-175,Epicworx,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-179,La Bella Hair Salon,website_match,FAIL,phone digits not on identity page
+RET-183,Four Season Nail & Spa,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-199,Mobar Cuts,website_match,PASS,name + phone re-confirmed on identity page
+RET-201,Custom Cuts Hair Salon,website_match,PASS,name + phone re-confirmed on identity page
+RET-205,Nails by Anabelly,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-213,Mckenzie Massage Therapy,website_match,PASS,name + phone re-confirmed on identity page
+RET-215,Asian Bodywork Therapy,website_match,PASS,name + phone re-confirmed on identity page
+RET-219,Los Primos 3,directory_match,PASS,name + phone re-confirmed on identity page
+RET-221,Femi Nails Waltham,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+RET-225,Salon XS,website_match,CHECK,identity page not readable by script (308); bot opened it in a browser
