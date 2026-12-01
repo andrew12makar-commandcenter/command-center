@@ -1,7 +1,7 @@
 'use server';
 
 import {unstable_rethrow} from 'next/navigation';
-import {requireWorkspace} from '@/lib/workspace';
+import {requireLeadIntake} from '@/lib/workspace';
 import {validateCallStatus} from '@/lib/lead-call-status';
 
 export type SaveCallResult={ok:true;updatedAt:string}|{ok:false;error:string};
@@ -9,7 +9,7 @@ export type SaveCallResult={ok:true;updatedAt:string}|{ok:false;error:string};
 export async function saveLeadCallStatus(input:{offer:string;leadId:string;status:string;notes:string}):Promise<SaveCallResult>{
   try{
     const row=validateCallStatus(input);
-    const {supabase,user,organizationId}=await requireWorkspace(true);
+    const {supabase,user,organizationId}=await requireLeadIntake(true);
     const updatedAt=new Date().toISOString();
     const {error}=await supabase.from('offer_lead_call_status').upsert({
       organization_id:organizationId,offer:row.offer,lead_id:row.leadId,status:row.status,notes:row.notes,

@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { hasSupabaseConfig } from '@/lib/supabase/config';
 import { signOut } from '@/app/login/actions';
 import { ShieldCheck } from 'lucide-react';
-import {requireWorkspace} from '@/lib/workspace';
+import {getAccess} from '@/lib/workspace';
+import {CALLER_HOME, isAdminRole} from '@/lib/lead-intake-access';
 import RoadmapSidebar from '@/components/roadmap-sidebar';
 import {summarizeRoadmap} from '@/lib/project-roadmap';
 import CommandCenterNav from '@/components/command-center-nav';
@@ -25,19 +26,23 @@ export default async function PrivateLayout({children}:{children:React.ReactNode
       </section>
     </main>
   </div>;
-  await requireWorkspace();
+  const access = await getAccess();
+  const member = access.kind === 'member';
   return <div className="shell lg:flex">
     <aside className="w-full shrink-0 border-b border-[#243745] bg-[#0b141d] px-5 py-7 lg:sticky lg:top-0 lg:h-screen lg:w-[286px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
-      <Link href="/app" className="flex items-center gap-3 font-semibold tracking-wide"><div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-200">◉</div><span className="text-sm">COMMAND CENTER</span></Link>
-      <p className="kicker mt-5 text-[10px]">BUSINESS OPERATIONS</p>
-      <CommandCenterNav />
-      <div className="mt-8 border-t border-[#233440] pt-5"><div className="flex items-center gap-2 text-xs text-[#8fadb8]"><ShieldCheck size={15}/> Signed-in workspace</div><form action={signOut} className="mt-5"><button className="cursor-pointer text-xs text-[#a8bfcb] underline" type="submit">Sign out</button></form></div>
+      <Link href={member ? '/app' : CALLER_HOME} className="flex items-center gap-3 font-semibold tracking-wide"><div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-200">◉</div><span className="text-sm">COMMAND CENTER</span></Link>
+      <p className="kicker mt-5 text-[10px]">{member ? 'BUSINESS OPERATIONS' : 'LEAD INTAKE ACCESS'}</p>
+      <CommandCenterNav access={access.kind} isAdmin={isAdminRole(access.role)} />
+      <div className="mt-8 border-t border-[#233440] pt-5"><div className="flex items-center gap-2 text-xs text-[#8fadb8]"><ShieldCheck size={15}/> {member ? 'Signed-in workspace' : access.email}</div><form action={signOut} className="mt-5"><button className="cursor-pointer text-xs text-[#a8bfcb] underline" type="submit">Sign out</button></form></div>
     </aside>
     <div className="min-w-0 flex-1 px-5 py-7 lg:px-12 lg:py-9">
-      <aside aria-label="Connected data notice" className="mb-6 rounded-xl border border-amber-700/50 bg-amber-950/20 px-4 py-3 text-xs leading-5 text-amber-100">
+      {member ? <aside aria-label="Connected data notice" className="mb-6 rounded-xl border border-amber-700/50 bg-amber-950/20 px-4 py-3 text-xs leading-5 text-amber-100">
         <strong className="mr-2">Connected workspace.</strong>
         Discovery, intake, CRM changes, website audits, and demo drafts save to shared sales records. Lead Intake Rehearsal uses fictional sample cases stored only in this browser tab.
-      </aside>
+      </aside> : access.kind === 'caller' ? <aside aria-label="Access notice" className="mb-6 rounded-xl border border-cyan-800/50 bg-cyan-950/20 px-4 py-3 text-xs leading-5 text-cyan-100">
+        <strong className="mr-2">Lead Intake access.</strong>
+        Call statuses and notes you save here are shared with the Command Center owner right away.
+      </aside> : null}
       {children}
     </div>
   </div>;

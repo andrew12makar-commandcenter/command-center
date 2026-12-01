@@ -87,24 +87,25 @@ export default function LeadGenerator({files, calls: savedCalls = {}, saving = f
       {!saving && current.leads.length > 0 && <p className="mt-3 rounded-lg border border-amber-400/40 px-3 py-2 text-xs text-amber-200" role="note">
         Call status and notes can&apos;t be saved yet: the call-status database update (migration 0009) still needs to be applied.
       </p>}
-      {visible.length ? <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="muted">
+      {visible.length ? <div className="mt-4 md:overflow-x-auto">
+        {/* Phones: each lead is a stacked card (status and notes full width); md and up: the table. */}
+        <table className="block w-full text-left text-sm md:table">
+          <thead className="muted hidden md:table-header-group">
             <tr><th className="p-2">Business</th><th className="p-2">Checked phone</th><th className="p-2">Call script</th><th className="p-2">Call status</th></tr>
           </thead>
-          <tbody>{visible.map(row => <tr key={row.lead_id} className="border-t border-[#243745] align-top">
+          <tbody className="block md:table-row-group">{visible.map(row => <tr key={row.lead_id} className="grid grid-cols-2 border-t border-[#243745] py-2 align-top md:table-row md:py-0">
             <td className="p-2">
               <p className="font-medium">{row.business_name}</p>
               <p className="muted mt-1 text-xs">{row.city}</p>
               {/^https?:\/\//i.test(row.event_url) && <a className="mt-1 block text-xs text-cyan-300 underline" href={row.event_url}
                 target="_blank" rel="noreferrer">{row.event_name}</a>}
             </td>
-            <td className="whitespace-nowrap p-2">
+            <td className="whitespace-nowrap p-2 text-right md:text-left">
               <a className="text-cyan-300 underline" href={`tel:${row.phone.replace(/[^+\d]/g, '')}`}>{row.phone}</a>
               {/^https?:\/\//i.test(row.identity_url) && <a className="mt-1 block text-xs underline" href={row.identity_url}
                 target="_blank" rel="noreferrer">Phone source</a>}
             </td>
-            <td className="p-2">
+            <td className="col-span-2 p-2">
               <details className="min-w-32"><summary className="cursor-pointer text-cyan-300">Open call script</summary>
                 {row.public_owner_name && <p className="mt-2 text-xs">
                   {row.public_owner_name} · {row.public_owner_role} · <a href={row.public_owner_source}
@@ -116,7 +117,7 @@ export default function LeadGenerator({files, calls: savedCalls = {}, saving = f
                 <p className="mt-2 max-w-sm whitespace-pre-line text-xs leading-5">{row.full_call_script || row.opener}</p>
               </details>
             </td>
-            <td className="p-2">
+            <td className="col-span-2 p-2">
               <LeadCallStatusCell key={callKey(offer, row.lead_id)} offer={offer} leadId={row.lead_id} business={row.business_name}
                 record={calls[callKey(offer, row.lead_id)] ?? NOT_CALLED}
                 onChange={next => setCalls(all => ({...all, [callKey(offer, row.lead_id)]: next}))}/>

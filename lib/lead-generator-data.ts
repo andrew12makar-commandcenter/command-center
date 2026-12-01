@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {unstable_rethrow} from 'next/navigation';
 import {OFFERS} from './offer-leads';
 import {callKey,type CallRecord,type CallStatus} from './lead-call-status';
-import {requireWorkspace} from './workspace';
+import {requireLeadIntake} from './workspace';
 
 export async function loadLeadGenerator() {
   const root = join(process.cwd(), 'docs/three-offer-leads/final');
@@ -22,12 +22,17 @@ export async function loadLeadGenerator() {
 // not applied) or Supabase isn't configured, the lists still load and saving is reported as off.
 export async function loadLeadCallStatuses(): Promise<{saving: boolean; calls: Record<string, CallRecord>}> {
   try {
-    const {supabase, organizationId} = await requireWorkspace();
+    const {supabase, user, organizationId} = await requireLeadIntake();
     const {data, error} = await supabase.from('offer_lead_call_status')
-      .select('offer,lead_id,status,notes,updated_at').eq('organization_id', organizationId);
+      .select('offer,lead_id,status,notes,updated_at,updated_by').eq('organization_id', organizationId);
     if (error) return {saving: false, calls: {}};
+    // Who saved each row: "you", a caller's name (owners and admins can read the caller list;
+    // a caller only sees her own row), or "the team" for anyone else.
+    const {data: callers} = await supabase.from('lead_intake_callers').select('user_id,display_name,email');
+    const names = new Map((callers ?? []).map(c => [c.user_id as string, (c.display_name as string) || (c.email as string)]));
+    const who = (id: string | null) => !id ? null : id === user.id ? 'you' : names.get(id) ?? 'the team';
     return {saving: true, calls: Object.fromEntries((data ?? []).map(row => [callKey(row.offer, row.lead_id),
-      {status: row.status as CallStatus, notes: row.notes ?? '', updatedAt: row.updated_at}]))};
+      {status: row.status as CallStatus, notes: row.notes ?? '', updatedAt: row.updated_at, by: who(row.updated_by)}]))};
   } catch (error) {
     unstable_rethrow(error);
     return {saving: false, calls: {}};

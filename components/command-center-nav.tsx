@@ -7,6 +7,8 @@ import {
   ArrowUpRight,
   Building2,
   Globe,
+  Lock,
+  UserCog,
   ClipboardList,
   LayoutDashboard,
   ListChecks,
@@ -19,6 +21,7 @@ import {
   Target,
   Upload,
 } from 'lucide-react';
+import { CALLER_SECTION, sectionOpenTo, type AccessKind } from '@/lib/lead-intake-access';
 
 const sections = [
   {
@@ -32,6 +35,7 @@ const sections = [
     links: [
       { href: '/app/commonwealth-demo', label: 'Commonwealth Digital Demo', icon: Presentation },
       { href: '/app/leads/offers/generator', label: 'Lead Intake', icon: PhoneCall },
+      { href: '/app/leads/offers/callers', label: 'Caller access', icon: UserCog, adminOnly: true },
     ],
   },
   {
@@ -73,14 +77,22 @@ function isCurrentPath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + '/');
 }
 
-export default function CommandCenterNav() {
+export default function CommandCenterNav({ access = 'member', isAdmin = false }: { access?: AccessKind; isAdmin?: boolean }) {
   const pathname = usePathname();
 
   return (
     <nav aria-label="Command Center sections" className="mt-7 space-y-2">
       {sections.map((section) => {
-        const activeSection = section.links.some((link) => isCurrentPath(pathname, link.href));
         const SectionIcon = section.icon;
+        if (!sectionOpenTo(access, section.title)) return (
+          <div key={section.title} aria-disabled="true" className="flex items-center gap-3 rounded-2xl border border-[#1f313b] bg-[#0b151d] px-3.5 py-3.5 text-sm font-semibold text-[#5f7682]">
+            <SectionIcon size={17} className="text-[#4d6874]" strokeWidth={1.8} />
+            <span className="flex-1">{section.title}</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#2c4350] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8199a4]"><Lock size={10} aria-hidden="true" /> No access</span>
+          </div>
+        );
+        const links = section.links.filter((link) => !('adminOnly' in link && link.adminOnly) || isAdmin);
+        const activeSection = links.some((link) => isCurrentPath(pathname, link.href)) || (access === 'caller' && section.title === CALLER_SECTION);
         return (
           <details key={section.title} className="nav-section rounded-2xl border border-[#243b47] bg-[#0d1922]" open={activeSection}>
             <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-3.5 py-3.5 text-sm font-semibold text-[#d3e3e8] hover:bg-[#172b36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
@@ -89,7 +101,7 @@ export default function CommandCenterNav() {
               <span aria-hidden="true" className="nav-chevron text-xs text-[#7f9aa6]">⌄</span>
             </summary>
             <div className="space-y-1 px-2 pb-2">
-              {section.links.map((link) => {
+              {links.map((link) => {
                 const Icon = link.icon;
                 const active = isCurrentPath(pathname, link.href);
                 return (
