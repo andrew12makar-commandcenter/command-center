@@ -7,6 +7,7 @@ import {offerLabels, type Offer} from '@/lib/offer-leads';
 import {offerSetupGuides} from '@/lib/offer-setup-guides';
 import {callKey, DEFAULT_CALL_STATUS, type CallRecord} from '@/lib/lead-call-status';
 import LeadCallStatusCell from '@/components/lead-call-status-cell';
+import {parsePeople, peopleFor, type Person} from '@/lib/lead-people';
 
 type Files = {offer: Offer; ready: string; discovered?: string};
 const NOT_CALLED: CallRecord = {status: DEFAULT_CALL_STATUS, notes: '', updatedAt: null};
@@ -21,8 +22,30 @@ function download(content: string, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function LeadGenerator({files, calls: savedCalls = {}, saving = false}:
-  {files: Files[]; calls?: Record<string, CallRecord>; saving?: boolean}) {
+function PersonLine({p}: {p: Person}) {
+  return <li>
+    <span className="font-medium">{p.name}</span>
+    {p.role && <span className="muted text-xs"> · {p.role}</span>}
+    {p.source && <a className="ml-1 text-xs text-cyan-300 underline" href={p.source} target="_blank" rel="noreferrer">source</a>}
+  </li>;
+}
+
+// Owners first; long staff lists (salons) fold after four names.
+function AskFor({people}: {people: Person[]}) {
+  if (!people.length) return <p className="muted text-xs">No name listed publicly</p>;
+  const first = people.slice(0, 4), rest = people.slice(4);
+  return <div className="min-w-40 text-sm">
+    <ul className="space-y-1.5">{first.map(p => <PersonLine key={p.name} p={p}/>)}</ul>
+    {rest.length > 0 && <details className="mt-1.5">
+      <summary className="cursor-pointer text-xs text-cyan-300">+{rest.length} more</summary>
+      <ul className="mt-1.5 space-y-1.5">{rest.map(p => <PersonLine key={p.name} p={p}/>)}</ul>
+    </details>}
+  </div>;
+}
+
+export default function LeadGenerator({files, calls: savedCalls = {}, saving = false, people: peopleCsv = ''}:
+  {files: Files[]; calls?: Record<string, CallRecord>; saving?: boolean; people?: string}) {
+  const listedPeople = useMemo(() => parsePeople(peopleCsv), [peopleCsv]);
   const [offer, setOffer] = useState<Offer>('missed_call_recovery');
   const [calls, setCalls] = useState(savedCalls);
   const [search, setSearch] = useState('');
@@ -91,7 +114,7 @@ export default function LeadGenerator({files, calls: savedCalls = {}, saving = f
         {/* Phones: each lead is a stacked card (status and notes full width); md and up: the table. */}
         <table className="block w-full text-left text-sm md:table">
           <thead className="muted hidden md:table-header-group">
-            <tr><th className="p-2">Business</th><th className="p-2">Checked phone</th><th className="p-2">Call script</th><th className="p-2">Call status</th></tr>
+            <tr><th className="p-2">Business</th><th className="p-2">Checked phone</th><th className="p-2">Call script</th><th className="p-2">Call status</th><th className="p-2">Ask for</th></tr>
           </thead>
           <tbody className="block md:table-row-group">{visible.map(row => <tr key={row.lead_id} className="grid grid-cols-2 border-t border-[#243745] py-2 align-top md:table-row md:py-0">
             <td className="p-2">
@@ -121,6 +144,10 @@ export default function LeadGenerator({files, calls: savedCalls = {}, saving = f
               <LeadCallStatusCell key={callKey(offer, row.lead_id)} offer={offer} leadId={row.lead_id} business={row.business_name}
                 record={calls[callKey(offer, row.lead_id)] ?? NOT_CALLED}
                 onChange={next => setCalls(all => ({...all, [callKey(offer, row.lead_id)]: next}))}/>
+            </td>
+            <td className="col-span-2 p-2">
+              <p className="muted mb-1 text-[10px] font-semibold uppercase tracking-wide md:hidden">Ask for</p>
+              <AskFor people={peopleFor(row, listedPeople[callKey(offer, row.lead_id)])}/>
             </td>
           </tr>)}</tbody>
         </table>

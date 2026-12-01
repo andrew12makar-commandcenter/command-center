@@ -5,6 +5,7 @@ import {unstable_rethrow} from 'next/navigation';
 import {OFFERS} from './offer-leads';
 import {callKey,type CallRecord,type CallStatus} from './lead-call-status';
 import {requireLeadIntake} from './workspace';
+import {PEOPLE_FILE} from './lead-people';
 
 export async function loadLeadGenerator() {
   const root = join(process.cwd(), 'docs/three-offer-leads/final');
@@ -16,6 +17,11 @@ export async function loadLeadGenerator() {
     ready: await read(`${offer}-import.csv`),
     discovered: offer === 'event_promotion' ? await read('event-intake.csv').catch(() => '') : '',
   })));
+}
+
+// Publicly listed owner/staff names for the "Ask for" column (missing file = no extra names).
+export async function loadLeadPeople() {
+  return readFile(join(process.cwd(), 'docs/three-offer-leads/final', PEOPLE_FILE), 'utf8').catch(() => '');
 }
 
 // Saved call statuses for the signed-in workspace. If the table isn't there yet (migration 0009
