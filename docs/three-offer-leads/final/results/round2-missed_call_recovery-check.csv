@@ -1,0 +1,51 @@
+lead_id,business_name,identity_check,check,notes
+PHN-004,Factory Auto Service,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-012,Cherkas Home Improvement,website_match,PASS,name + phone re-confirmed on identity page
+PHN-016,Tbros - Trethewey Brothers Inc,website_match,PASS,name + phone re-confirmed on identity page
+PHN-018,Beck Co. Llc,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-020,All Electric Works,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-022,Hvac Industries,website_match,PASS,name + phone re-confirmed on identity page
+PHN-024,Wheaton Electrical Services Inc,website_match,PASS,name + phone re-confirmed on identity page
+PHN-028,Taylor & Murphy Inc.,website_match,PASS,name + phone re-confirmed on identity page
+PHN-032,Sherman Lock Waltham Massachusetts,website_match,PASS,name + phone re-confirmed on identity page
+PHN-034,Hl Bowman Inc Plumbing Heating & Ac,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-038,"Ctw Plumbing And Heating, Inc.",directory_match,PASS,name + phone re-confirmed on identity page
+PHN-044,Platinum Carpet Cleaning,website_match,PASS,name + phone re-confirmed on identity page
+PHN-046,Penshorn Roofing Co Inc,website_match,PASS,name + phone re-confirmed on identity page
+PHN-048,"Markarian Electric Llc In Watertown, Ma",website_match,PASS,name + phone re-confirmed on identity page
+PHN-050,"Akian Plumbing, Heating, Cooling & Electric",website_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-058,Justin's Garage Door Repair,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-060,J J Donovan Sons Inc,website_match,PASS,name + phone re-confirmed on identity page
+PHN-066,Mount Auburn Electric Inc,website_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-068,RAPID ELECTRICAL SERVICE and CONTRACTING,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-078,Pete's Appliance,website_match,PASS,name + phone re-confirmed on identity page
+PHN-082,D.h. Macleod Plumbing & Heating,website_match,CHECK,identity page not readable by script (<urlopen error [SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol version (_ssl.c:1129)>); bot opened it in a browser
+PHN-084,S.D.H. Plumbing & Heating,website_match,PASS,name + phone re-confirmed on identity page
+PHN-088,R P Holmes Corporation,website_match,PASS,name + phone re-confirmed on identity page
+PHN-096,"Lee's Plumbing & Heating, Inc.",directory_match,PASS,name + phone re-confirmed on identity page
+PHN-104,ID Flat Roof,website_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-112,Mass Trade Plumbing & Heating,directory_match,CHECK,identity page not readable by script (429); bot opened it in a browser
+PHN-114,Greaves Electric Co Inc,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-120,Visocchi Roofing,website_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-124,C & D Plumbing & Heating Co.,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-136,Leblanc Mechanical,directory_match,CHECK,identity page not readable by script (429); bot opened it in a browser
+PHN-138,Cahill Roofing & Construction,website_match,PASS,name + phone re-confirmed on identity page
+PHN-144,"Aspen Contracting, Inc.",directory_match,PASS,name + phone re-confirmed on identity page
+PHN-156,C.R. Fremault Plumbing & Heating,website_match,PASS,name + phone re-confirmed on identity page
+PHN-158,Eagle Roofing and Remodeling,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-160,Dagostino Heating,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-162,"D.C. Kaufman Electrical, Inc.",website_match,PASS,name + phone re-confirmed on identity page
+PHN-168,Certified Roofing INC,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-172,ProGlass & Lock,website_match,PASS,name + phone re-confirmed on identity page
+PHN-174,Bigelow Oil and Energy,website_match,PASS,name + phone re-confirmed on identity page
+PHN-176,Maguire Co Inc,website_match,PASS,name + phone re-confirmed on identity page
+PHN-178,RentAnAC,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-180,Cooling & Heating Specialists,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
+PHN-184,Jp Carpet Cleaning,website_match,PASS,name + phone re-confirmed on identity page
+PHN-188,Top Locksmith Inc,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-189,Alpha Garage Door Repair,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-194,Boston Lock and Safe,website_match,PASS,name + phone re-confirmed on identity page
+PHN-196,Cool Flat Roof MA,directory_match,PASS,name + phone re-confirmed on identity page
+PHN-198,"Barry Plumbing and Gas Fitting, Inc.",directory_match,PASS,name + phone re-confirmed on identity page
+PHN-202,John Henry Roofing Inc.,website_match,PASS,name + phone re-confirmed on identity page
+PHN-203,Mobile Garage Door Repair,directory_match,CHECK,identity page not readable by script (403); bot opened it in a browser
