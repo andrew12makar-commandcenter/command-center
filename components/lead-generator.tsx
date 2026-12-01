@@ -5,8 +5,11 @@ import {Download, Search} from 'lucide-react';
 import {parseCsv} from '@/lib/csv';
 import {offerLabels, type Offer} from '@/lib/offer-leads';
 import {offerSetupGuides} from '@/lib/offer-setup-guides';
+import {callKey, DEFAULT_CALL_STATUS, type CallRecord} from '@/lib/lead-call-status';
+import LeadCallStatusCell from '@/components/lead-call-status-cell';
 
 type Files = {offer: Offer; ready: string; discovered?: string};
+const NOT_CALLED: CallRecord = {status: DEFAULT_CALL_STATUS, notes: '', updatedAt: null};
 const PAGE_SIZE = 15;
 
 function download(content: string, filename: string) {
@@ -18,8 +21,10 @@ function download(content: string, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function LeadGenerator({files}: {files: Files[]}) {
+export default function LeadGenerator({files, calls: savedCalls = {}, saving = false}:
+  {files: Files[]; calls?: Record<string, CallRecord>; saving?: boolean}) {
   const [offer, setOffer] = useState<Offer>('missed_call_recovery');
+  const [calls, setCalls] = useState(savedCalls);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [copyStatus, setCopyStatus] = useState('');
@@ -79,10 +84,13 @@ export default function LeadGenerator({files}: {files: Files[]}) {
             onClick={() => download(current.ready, `${offer}-import.csv`)}><Download size={15}/> Call list CSV</button>}
         </div>
       </div>
+      {!saving && current.leads.length > 0 && <p className="mt-3 rounded-lg border border-amber-400/40 px-3 py-2 text-xs text-amber-200" role="note">
+        Call status and notes can&apos;t be saved yet: the call-status database update (migration 0009) still needs to be applied.
+      </p>}
       {visible.length ? <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="muted">
-            <tr><th className="p-2">Business</th><th className="p-2">Checked phone</th><th className="p-2">Call script</th></tr>
+            <tr><th className="p-2">Business</th><th className="p-2">Checked phone</th><th className="p-2">Call script</th><th className="p-2">Call status</th></tr>
           </thead>
           <tbody>{visible.map(row => <tr key={row.lead_id} className="border-t border-[#243745] align-top">
             <td className="p-2">
@@ -107,6 +115,11 @@ export default function LeadGenerator({files}: {files: Files[]}) {
                 </p>}
                 <p className="mt-2 max-w-sm whitespace-pre-line text-xs leading-5">{row.full_call_script || row.opener}</p>
               </details>
+            </td>
+            <td className="p-2">
+              <LeadCallStatusCell key={callKey(offer, row.lead_id)} offer={offer} leadId={row.lead_id} business={row.business_name}
+                record={calls[callKey(offer, row.lead_id)] ?? NOT_CALLED}
+                onChange={next => setCalls(all => ({...all, [callKey(offer, row.lead_id)]: next}))}/>
             </td>
           </tr>)}</tbody>
         </table>
