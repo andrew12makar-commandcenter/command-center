@@ -1,7 +1,7 @@
 import 'server-only';
 import {requireWorkspace} from '@/lib/workspace';
 import {collectAllPages} from '@/lib/lead-identity';
-import {evaluateOfferRow,compareOfferRows,offerOf,type Offer,type OfferRow} from '@/lib/offer-leads';
+import {evaluateOfferRow,compareOfferRows,offerOf,OFFERS,type Offer,type OfferRow} from '@/lib/offer-leads';
 
 export type OfferListItem={
  id:string;name:string|null;city:string|null;triage:string;disqualificationReason:string|null;
@@ -20,7 +20,7 @@ export async function loadOfferRows(offer:Offer,now=new Date()){
    .order('created_at',{ascending:false}).order('id',{ascending:true}).range(from,to);
   return {data:data as Staged[]|null,error};
  });
- const counts:Record<Offer,number>={missed_call_recovery:0,customer_retention:0,event_promotion:0};
+ const counts:Record<Offer,number>=Object.fromEntries(OFFERS.map(offer=>[offer,0])) as Record<Offer,number>;
  const items:OfferListItem[]=[];
  for(const r of rows){
   const o=offerOf(r.raw_data);

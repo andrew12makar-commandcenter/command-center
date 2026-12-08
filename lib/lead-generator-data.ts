@@ -2,7 +2,7 @@ import 'server-only';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {unstable_rethrow} from 'next/navigation';
-import {OFFERS} from './offer-leads';
+import {CALL_LIST_OFFERS} from './offer-leads';
 import {callKey,type CallRecord,type CallStatus} from './lead-call-status';
 import {requireLeadIntake} from './workspace';
 import {PEOPLE_FILE} from './lead-people';
@@ -10,12 +10,12 @@ import {PEOPLE_FILE} from './lead-people';
 export async function loadLeadGenerator() {
   const root = join(process.cwd(), 'docs/three-offer-leads/final');
   const read = (path: string) => readFile(join(root, path), 'utf8');
-  // Event Promotion has no phone-verified rows yet; its 200 discovered events
-  // (event-intake.csv) are shown so the researched list is never hidden.
-  return Promise.all(OFFERS.map(async offer => ({
+  // Event Promotion's 200 discovered events are archived and not loaded here.
+  // Restore steps: archive/event-promotion/README.md.
+  return Promise.all(CALL_LIST_OFFERS.map(async offer => ({
     offer,
     ready: await read(`${offer}-import.csv`),
-    discovered: offer === 'event_promotion' ? await read('event-intake.csv').catch(() => '') : '',
+    discovered: '',
   })));
 }
 

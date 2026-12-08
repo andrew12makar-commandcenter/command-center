@@ -1,4 +1,6 @@
-// Three-offer call lists (Missed-Call Recovery, Customer Retention, Event Promotion).
+// Call lists (Missed-Call Recovery, Customer Retention, Medical Services).
+// Event Promotion remains a known offer so archived rows and saved call notes
+// still validate. It is not on the Lead Intake cards. See archive/event-promotion/README.md.
 // Rows arrive through the existing CSV import; every CSV column is kept in raw_data
 // under its normalized header (lowercase, letters and digits only), so
 // "need_1_quote" is stored as "need1quote".
@@ -6,13 +8,18 @@
 // recorded but never trusted. A need counts only with a quote and a source URL.
 // Event-promotion rows are held automatically once the event date has passed.
 
-export const OFFERS=['missed_call_recovery','customer_retention','event_promotion'] as const;
+/** Cards and pages a caller sees. Event Promotion is archived, not listed. */
+export const CALL_LIST_OFFERS=['missed_call_recovery','customer_retention','medical_services'] as const;
+export type CallListOffer=typeof CALL_LIST_OFFERS[number];
+export const ARCHIVED_OFFERS=['event_promotion'] as const;
+export const OFFERS=[...CALL_LIST_OFFERS,...ARCHIVED_OFFERS] as const;
 export type Offer=typeof OFFERS[number];
 export const offerLabels:Record<Offer,string>={
- missed_call_recovery:'Missed-Call Recovery',customer_retention:'Customer Retention',event_promotion:'Event Promotion'};
+ missed_call_recovery:'Missed-Call Recovery',customer_retention:'Customer Retention',medical_services:'Medical Services',event_promotion:'Event Promotion'};
 export const offerPricing:Record<Offer,string>={
  missed_call_recovery:'$750 new line · $500 configure existing system · phone/text costs quoted separately',
  customer_retention:'$500 build from existing tool · $750 build from scratch',
+ medical_services:'Mobile-friendly practice site. No price is printed on this list — confirm it before you quote.',
  event_promotion:'$1,000 one event page · ads, ticket fees and updates extra'};
 export type Tier='A'|'B'|'review';
 export type OfferRow={

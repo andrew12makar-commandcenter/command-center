@@ -5,7 +5,6 @@ const nextConfig: NextConfig = {
  outputFileTracingIncludes: {
   '/app/leads/offers/generator': [
    './docs/three-offer-leads/final/*-import.csv',
-   './docs/three-offer-leads/final/event-intake.csv',
    './docs/three-offer-leads/final/people/lead-people.csv',
   ],
  },

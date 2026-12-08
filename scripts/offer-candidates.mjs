@@ -143,6 +143,7 @@ const checkedAt=new Date().toISOString().slice(0,10);
 const csvCell=v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';};
 const summary={release,places:all.length,offerPool:pool.length,osmPhones:osm.size,licensedPremises:licenses.size,offers:{}};
 for(const offer of Object.keys(OFFER_CATEGORIES)){
+ if(!OFFER_CATEGORIES[offer].length)continue;
  const excluded={};const kept=[];
  const suspicious=suspiciousPhoneBlocks(pool.filter(p=>offerForCategory(p.category)===offer));
  for(const p of pool.filter(p=>offerForCategory(p.category)===offer)){
