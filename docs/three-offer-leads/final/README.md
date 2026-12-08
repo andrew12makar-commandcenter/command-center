@@ -1,5 +1,7 @@
 # Three-offer lead kit
 
+Event Promotion is no longer a Lead Intake card. The November 30 snapshot (200 discovered events and the empty verified list) is in `archive/event-promotion/`, and the pre-change app is git tag `archive/event-promotion-2026-12`. Restore steps are in `archive/event-promotion/README.md`. The third card is now Medical Services (`docs/medical-services/README.md`). Saved Event Promotion call notes in Supabase were not deleted.
+
 ## Start with the call sheet
 
 The checked list has 428 rows, all Tier B discovery. It includes 184 missed-call and 244 retention leads. Listed windows are suggested Eastern windows. Confirm opening hours if the business does not publish them. These checks confirm public evidence. The owner still needs to confirm whether they lose calls or need a retention workflow.
@@ -67,7 +69,7 @@ The current ready list totals **475**, with **231 missed-call and 244 retention*
 
 ## Event Promotion research files
 
-Use `event-intake.csv` and `event-intake-instructions.txt` to research upcoming events. The dated snapshot includes listing links, venues and available organizer names. Individually verified and approved event rows go into `event_promotion-import.csv`, which supplies the Event Promotion call list.
+The November 30 call-list files (`event-intake.csv`, `event_promotion-import.csv`, `event-intake-instructions.txt`, `event-intake-metrics.json`) now live in `archive/event-promotion/data/`. The notes below describe that snapshot. Individually verified and approved event rows would go back into `event_promotion-import.csv` on the call list if the tab is restored.
 
 Regenerate the snapshot from the repository root with the local date of the run.
 

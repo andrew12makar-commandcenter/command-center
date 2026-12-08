@@ -21,6 +21,8 @@ export const OFFER_CATEGORIES:Record<Offer,string[]>={
  event_promotion:['bar','pub','irish_pub','gastropub','cocktail_bar','sports_bar','dive_bar','wine_bar','beer_bar','beer_garden',
   'lounge','music_venue','jazz_and_blues_venue','event_venue','nightlife_venue','dance_club','comedy_club','karaoke_venue',
   'brewery','distillery','winery','performing_arts_venue','theatre_venue','festival_venue'],
+ // Medical Services is a curated call list, not an open-data category pull.
+ medical_services:[],
 };
 const REPEAT_INTERVAL:Record<string,string>={
  pet_groomer:'typically every 4-8 weeks',barber:'typically every 2-4 weeks',hair_salon:'typically every 4-8 weeks',
@@ -107,11 +109,12 @@ export function exclusionReason(p:OverturePlace,counts:Map<string,number>,suspic
 }
 
 export type CandidateRow=Record<string,string>;
-const DEFAULT_WINDOW:Record<Offer,string>={missed_call_recovery:'08:00-11:30',customer_retention:'09:30-12:00',event_promotion:'12:00-16:00'};
+const DEFAULT_WINDOW:Record<Offer,string>={missed_call_recovery:'08:00-11:30',customer_retention:'09:30-12:00',event_promotion:'12:00-16:00',medical_services:''};
 const OWNER_QUESTION:Record<Offer,string>={
  missed_call_recovery:'Who answers the phone when everyone is on a job?',
  customer_retention:'Where do your client records live right now?',
- event_promotion:'Who handles promotion for your events?'};
+ event_promotion:'Who handles promotion for your events?',
+ medical_services:'May I speak with the owner or the practice manager?'};
 
 export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration:Corroboration;counts:Map<string,number>;release:string;checkedAt:string;index:number}):CandidateRow{
  const zipFixed=(p.postcode??'').replace(/^(\d{4})(?=$|-)/,'0$1');
@@ -133,7 +136,7 @@ export function buildCandidateRow(p:OverturePlace,offer:Offer,ctx:{corroboration
  const licByName=lic??ctx.corroboration.licensesByName?.get(nameKey);
  const independent=corroboration.length;
  const row:CandidateRow={
-  lead_id:{missed_call_recovery:'PHN',customer_retention:'RET',event_promotion:'EVT'}[offer]+'-'+String(ctx.index).padStart(3,'0'),
+  lead_id:{missed_call_recovery:'PHN',customer_retention:'RET',event_promotion:'EVT',medical_services:'MED'}[offer]+'-'+String(ctx.index).padStart(3,'0'),
   offer,tier:'',score:'',business_name:p.name,category:p.category,street:(p.street??'').replace(/\s+(#|ste\.?|suite|unit)\s*[\w-]+$/i,'').replace(/\s{2,}/g,' ').trim(),city:townOf(p.city,zipFixed),
   state:(p.region??'').replace(/^US-/,''),postcode:(p.postcode??'').replace(/^(\d{4})(?=$|-)/,'0$1').slice(0,5),timezone:'America/New_York',
   best_call_window_et:DEFAULT_WINDOW[offer],phone,phone_source_url:'',

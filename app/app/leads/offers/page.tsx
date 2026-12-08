@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {triageStagedRow} from '../actions';
-import {OFFERS,offerLabels,offerPricing,type Offer} from '@/lib/offer-leads';
+import {CALL_LIST_OFFERS,offerLabels,offerPricing,type CallListOffer} from '@/lib/offer-leads';
 import {loadOfferRows,type OfferListItem} from '@/lib/offer-leads-server';
 
 type Params={offer?:string;show?:string;err?:string};
@@ -55,7 +55,7 @@ function Row({x,here}:{x:OfferListItem;here:string}){
 
 export default async function OffersPage({searchParams}:{searchParams:Promise<Params>}){
  const p=await searchParams;
- const offer:Offer=(OFFERS as readonly string[]).includes(p.offer||'')?p.offer as Offer:'missed_call_recovery';
+ const offer:CallListOffer=(CALL_LIST_OFFERS as readonly string[]).includes(p.offer||'')?p.offer as CallListOffer:'missed_call_recovery';
  const show=p.show==='all'?'all':'live';
  const {items,counts}=await loadOfferRows(offer);
  const here='/app/leads/offers?offer='+offer+(show==='all'?'&show=all':'');
@@ -66,20 +66,21 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<Pa
  const done=items.filter(closed);
  const tierCount=(t:string)=>items.filter(x=>x.row.tier===t&&!closed(x)).length;
  return <main className="max-w-6xl">
-  <p className="kicker">Three-offer call lists</p>
+  <p className="kicker">Call lists</p>
   <h1 className="mt-3 text-4xl font-semibold">{offerLabels[offer]}</h1>
   <p className="muted mt-2 text-sm">{offerPricing[offer]}</p>
   <Link className="mt-3 inline-block text-sm text-cyan-300 underline" href="/app/leads/offers/generator">Open lead call lists</Link>
-  <nav className="mt-5 flex flex-wrap gap-2" aria-label="Offers">{OFFERS.map(o=>
+  <nav className="mt-5 flex flex-wrap gap-2" aria-label="Offers">{CALL_LIST_OFFERS.map(o=>
    <Link key={o} href={'/app/leads/offers?offer='+o} aria-current={o===offer?'page':undefined}
     className={'rounded-full border px-3 py-1.5 text-sm '+(o===offer?'border-cyan-400 text-cyan-200':'border-[#34505c] text-[#b8cbd3]')}>{offerLabels[o]} ({counts[o]})</Link>)}</nav>
   {p.err&&<p role="alert" className="mt-4 rounded-lg border border-rose-700/60 bg-rose-950/30 p-2 text-sm text-rose-100">{p.err}</p>}
   <section className="panel mt-5 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-   <span>Tier A <strong>{tierCount('A')}</strong> · Tier B <strong>{tierCount('B')}</strong> · needs review <strong>{review.length}</strong>{offer==='event_promotion'&&<> · past events <strong>{expired.length}</strong></>} · held or do-not-contact <strong>{done.length}</strong></span>
+   <span>Tier A <strong>{tierCount('A')}</strong> · Tier B <strong>{tierCount('B')}</strong> · needs review <strong>{review.length}</strong>{(offer as string)==='event_promotion'&&<> · past events <strong>{expired.length}</strong></>} · held or do-not-contact <strong>{done.length}</strong></span>
    <span className="flex gap-3"><a className="btn !px-3 !py-1.5 text-xs" href={'/app/leads/offers/call-sheet?offer='+offer}>Download call sheet (CSV)</a>
     <Link className="text-cyan-300 underline" href="/app/leads/import">Import a bot file</Link></span>
   </section>
   <p className="muted mt-3 text-xs">Rows come from the review queue: import each research bot&apos;s CSV there (campaign target “General research”). The tier here is recomputed from the row&apos;s evidence: a need counts only with an exact quote and a source link, and a phone only with the page it was found on. The bot&apos;s own tier and score are shown but not trusted.</p>
+  {offer==='medical_services'&&<p className="mt-3 rounded-lg border border-[#2b4350] p-3 text-sm">Medical Services leads are the repo call list, not this import queue. Open lead call lists to phone them. Saving a call note needs migration 0012 applied in Supabase. Event Promotion is archived and is not a tab here.</p>}
   <h2 className="mt-6 text-lg font-semibold">Ready to call ({callable.length})</h2>
   <div className="mt-3 space-y-3">{callable.map(x=><Row key={x.id} x={x} here={here}/>)}{callable.length===0&&<p className="muted text-sm">No callable rows yet.</p>}</div>
   {review.length>0&&<><h2 className="mt-8 text-lg font-semibold">Needs review ({review.length})</h2>
