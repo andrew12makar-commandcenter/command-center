@@ -7,6 +7,7 @@ Greater Boston physician practices, med spas and cosmetic practices whose site i
 The call list is a file, same as Missed-Call Recovery and Customer Retention:
 
 - Source (not edited by the importer): `docs/medical-services/med-leads-cleaned.csv` (632 rows).
+- Personalization the importer reads: `docs/medical-services/personalization.csv`.
 - Call list the app reads: `docs/three-offer-leads/final/medical_services-import.csv`.
 
 `docs/medical-services/reference/outdated-audit.csv` records which "outdated" rows were rechecked. It is not imported. The cleaned source already drops the false positives.
@@ -17,9 +18,11 @@ Rebuild the call list from the source. Running it again with the same source wri
 node --experimental-strip-types scripts/import-medical-leads.mjs
 ```
 
-Phones are copied from the source. The Ask for column stays blank unless a person's name is already in the business name next to a Dr, MD, DO or DC title. That label is "named in the practice name", not "owner". No owner, manager or phone is filled in from anywhere else.
+Phones are copied from the source. The script wording lives in `lib/medical-leads.ts`. Blanks are filled from `docs/medical-services/personalization.csv` (clinic name, doctor last name, competitor). Rerun the importer after editing either file. It rewrites only the Medical Services call list. It does not open the other offer files and it does not write call status or notes.
 
-The per-lead script is generated from `website_status` (no site, not loading, parked, directory only, or outdated). Edit the wording in `lib/medical-leads.ts` and rerun the importer. Andrew can change it whenever the pitch changes. The script does not quote a price.
+The clinic name drops legal suffixes (LLC, PC, Inc, and the same kind of ending). A DBA uses the trade name. Dr. [Last Name] is used when a doctor is already in the practice name, or when that lead's row in the personalization file names one. Otherwise a physician or chiropractor is greeted with "Hi, Doctor," and a med spa or other non-physician business with "Hi there,". Ask for stays blank unless a name is already in the practice name or the personalization file has a doctor, with the source label beside it ("named in the practice name" or "NPI registry"). No phone is filled in from anywhere else.
+
+The closing names another practice only when the personalization file has one. This pass uses the nearest other lead in the same town and the same kind of practice. When there isn't one, the line says "other practices nearby". The script does not quote a price.
 
 ## Call notes in the database
 

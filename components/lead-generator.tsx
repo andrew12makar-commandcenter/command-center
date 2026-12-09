@@ -178,7 +178,7 @@ export default function LeadGenerator({files, calls: savedCalls = {}, saving = f
                 {row.phone_checked_at_et && <p className="muted mt-1 text-xs">
                   Phone evidence checked {row.phone_checked_at_et.slice(0,16).replace('T',' ')} ET
                 </p>}
-                <p className="mt-2 max-w-sm whitespace-pre-line text-xs leading-5">{row.full_call_script || row.opener}</p>
+                <p className={`mt-2 whitespace-pre-line text-xs leading-5 ${medical ? 'max-w-xl' : 'max-w-sm'}`}>{row.full_call_script || row.opener}</p>
               </details>
             </td>
             <td className="col-span-2 p-2">

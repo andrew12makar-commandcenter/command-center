@@ -13,10 +13,11 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {buildMedicalImportCsv, medicalImportRows, MEDICAL_IMPORT_FILE, MEDICAL_SOURCE_FILE} from '../lib/medical-leads.ts';
+import {buildMedicalImportCsv, medicalImportRows, MEDICAL_IMPORT_FILE, MEDICAL_PERSONALIZATION_FILE, MEDICAL_SOURCE_FILE} from '../lib/medical-leads.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = resolve(root, MEDICAL_SOURCE_FILE);
+const personalizationPath = resolve(root, MEDICAL_PERSONALIZATION_FILE);
 const outputPath = resolve(root, MEDICAL_IMPORT_FILE);
 const outputName = outputPath.split('/').at(-1);
 if (outputName !== 'medical_services-import.csv') {
@@ -25,6 +26,7 @@ if (outputName !== 'medical_services-import.csv') {
 }
 
 const source = await readFile(sourcePath, 'utf8');
-const csv = buildMedicalImportCsv(source);
+const personalization = await readFile(personalizationPath, 'utf8');
+const csv = buildMedicalImportCsv(source, personalization);
 await writeFile(outputPath, csv);
-console.log(`Wrote ${medicalImportRows(source).length} medical leads to ${MEDICAL_IMPORT_FILE}`);
+console.log(`Wrote ${medicalImportRows(source, personalization).length} medical leads to ${MEDICAL_IMPORT_FILE}`);
