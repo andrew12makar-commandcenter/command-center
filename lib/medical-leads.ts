@@ -20,7 +20,7 @@ export const websiteStatusLabel: Record<string, string> = {
   outdated: 'Outdated site',
 };
 
-const DEGREE = /^(md|m\.d\.?|do|d\.o\.?|dc|d\.c\.?|dmd|dds|d\.d\.s\.?)$/i;
+const DEGREE = /^(md|m\.d\.?|do|d\.o\.?|dc|d\.c\.?|dmd|dds|d\.d\.s\.?|dpm|d\.p\.m\.?)$/i;
 const DR = /^dr\.?$/i;
 const SUFFIX = /^(llc|l\.l\.c\.?|inc|pc|p\.c\.?|pllc|llp|pa|p\.a\.?|facs|f\.a\.c\.s\.?|facog|mph|jr\.?|sr\.?|ii|iii|iv|dba)$/i;
 const STOP = /^(clinic|clinics|office|center|centre|practice|associates?|chiropractic|chiropractor|health|wellness|medical|medicine|internal|family|surgical|surgery|plastic|podiatry|ophthalmology|comprehensive|spine|pain|institute|group|natural|women|caring|new|england|back|bay|advantage|of|the|for|&)$/i;
@@ -36,7 +36,7 @@ function clearerDegree(token: string): boolean {
 function isDegree(token: string, later: string[]): boolean {
   if (!DEGREE.test(token)) return false;
   if (clearerDegree(token)) return true;
-  return !later.some(clearerDegree) && /^(Md|Do|Dc|Dmd|Dds)$/.test(token);
+  return !later.some(clearerDegree) && /^(Md|Do|Dc|Dmd|Dds|Dpm)$/.test(token);
 }
 
 function tokenize(clause: string): string[] {
@@ -92,7 +92,7 @@ const LEGAL_SUFFIX = /^(llc|l\.l\.c\.?|inc|incorporated|pc|p\.c\.?|pllc|p\.l\.l\
 const INITIAL = /^[A-Za-z]\.?$/;
 const GENERATION = /^(jr|sr|ii|iii|iv|v)$/i;
 // Second word of an unpunctuated "LAST FIRST" registry name in this file.
-const INVERTED_GIVEN = new Set(['george', 'paul', 'tammy']);
+const INVERTED_GIVEN = new Set(['george', 'kenneth', 'paul', 'tammy']);
 
 /** Clinic name as it should be said. Drops legal suffixes. A DBA uses the trade name. */
 export function spokenClinicName(businessName: string): string {
@@ -164,9 +164,13 @@ export function doctorFromBusinessName(businessName: string): {last: string; ful
   } else if (hadDr || given.some(token => INITIAL.test(token)) || commaBeforeDegree(businessName)) {
     last = tokens[tokens.length - 1]!;
     given = tokens.slice(0, -1);
-  } else if (tokens.length === 2 && !businessName.includes(',') && INVERTED_GIVEN.has(tokens[1]!.toLowerCase())) {
+  } else if (tokens.length === 2 && !hadDr && INVERTED_GIVEN.has(tokens[1]!.toLowerCase()) && !INVERTED_GIVEN.has(tokens[0]!.toLowerCase())) {
     last = tokens[0]!;
     given = tokens.slice(1);
+  }
+  if (!hadDr && tokens.length === 2 && INVERTED_GIVEN.has(last.toLowerCase()) && !INVERTED_GIVEN.has(tokens[0]!.toLowerCase())) {
+    given = [last];
+    last = tokens[0]!;
   }
   last = last.replace(/\.$/, '');
   if (last.length < 2) return null;
