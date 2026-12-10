@@ -39,7 +39,7 @@ function SiteCard({ site, activity }: { site: ClientSite; activity: SiteActivity
 
 export default async function ClientSitesPage() {
   await requireWorkspace();
-  const sites = await Promise.all(CLIENT_SITES.map(async (site) => ({ site, activity: await getSiteActivity(site) })));
+  const sites = await Promise.all(CLIENT_SITES.filter((site) => !site.parentSlug).map(async (site) => ({ site, activity: await getSiteActivity(site) })));
   const bySlug = new Map(sites.map((row) => [row.site.slug, row]));
   const collections: ClientSiteCollection[] = ['build', 'demo'];
   return <main className="max-w-6xl">

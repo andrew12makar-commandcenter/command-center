@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExternalLink, GitBranch, GitPullRequest } from 'lucide-react';
 import { requireWorkspace } from '@/lib/workspace';
-import { branchUrl, getClientSite, hasHostedPreview, openItems, repoHost, repoUrl } from '@/lib/client-sites';
+import { branchUrl, childSites, getClientSite, hasHostedPreview, openItems, repoHost, repoUrl } from '@/lib/client-sites';
 import { getSiteActivity, getSiteStatus } from '@/lib/client-sites-server';
 import { formatWhen, StageBadge } from '../ui';
 
@@ -16,13 +16,15 @@ export default async function ClientSitePage({ params }: { params: Promise<{ slu
   const [activity, status] = await Promise.all([getSiteActivity(site), getSiteStatus(site)]);
   const byBranch = new Map(activity.branches.map((b) => [b.branch, b]));
   const open = status && 'sections' in status ? openItems(status.sections) : [];
-  const primaryLabel = site.collection === 'demo' ? 'Open preview' : 'Open live site';
+  const parent = site.parentSlug ? getClientSite(site.parentSlug) : undefined;
+  const children = childSites(site.slug);
+  const primaryLabel = site.collection === 'demo' || parent ? 'Open preview' : 'Open live site';
   const previewHeading = site.collection === 'demo' ? 'Preview' : 'Live site';
   const githubHosted = repoHost(site) === 'github';
   const hosted = hasHostedPreview(site);
 
   return <main className="max-w-6xl">
-    <p className="kicker"><Link href="/app/client-sites" className="hover:underline">Client Builds &amp; Demos</Link> · {site.client}</p>
+    <p className="kicker"><Link href="/app/client-sites" className="hover:underline">Client Builds &amp; Demos</Link> · {parent ? <Link href={`/app/client-sites/${parent.slug}`} className="hover:underline">{parent.name}</Link> : site.client}</p>
     <div className="mt-3 flex flex-wrap items-center gap-4">
       <h1 className="text-4xl font-semibold tracking-tight">{site.name}</h1>
       <StageBadge stage={site.stage} />
@@ -30,12 +32,44 @@ export default async function ClientSitePage({ params }: { params: Promise<{ slu
     <p className="muted mt-3 max-w-3xl text-sm leading-6">{site.summary}</p>
     {site.saleNote && <p className="mt-3 text-sm text-emerald-100">{site.saleNote}</p>}
     <div className="mt-5 flex flex-wrap gap-3">
-      {hosted && <a className="btn" href={site.liveUrl} target="_blank" rel="noopener noreferrer">{primaryLabel} <ExternalLink size={15} className="ml-2" /></a>}
-      {site.pinnedUrl && <a className="btn" href={site.pinnedUrl} target="_blank" rel="noopener noreferrer">Pinned URL <ExternalLink size={15} className="ml-2" /></a>}
+      {hosted && children.length === 0 && <a className="btn" href={site.liveUrl} target="_blank" rel="noopener noreferrer">{primaryLabel} <ExternalLink size={15} className="ml-2" /></a>}
+      {site.pinnedUrl && children.length === 0 && <a className="btn" href={site.pinnedUrl} target="_blank" rel="noopener noreferrer">Pinned URL <ExternalLink size={15} className="ml-2" /></a>}
       <a className="btn" href={repoUrl(site)} target="_blank" rel="noopener noreferrer">Repository <ExternalLink size={15} className="ml-2" /></a>
     </div>
 
-    {hosted ? (
+    {children.length > 0 && (
+      <section className="mt-7" aria-labelledby="client-projects-heading">
+        <h2 id="client-projects-heading" className="text-xl font-semibold">{site.name} sites</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <article className="panel flex flex-col p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold">Public website</h3>
+              <StageBadge stage={site.stage} />
+            </div>
+            <p className="muted mt-2 flex-1 text-sm leading-6">The guest-facing venue site.</p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {site.pinnedUrl && <a className="btn" href={site.pinnedUrl} target="_blank" rel="noopener noreferrer">Open website preview <ExternalLink size={15} className="ml-2" /></a>}
+              {hosted && <a className="text-sm text-cyan-200 underline" href={site.liveUrl} target="_blank" rel="noopener noreferrer">Open live website</a>}
+            </div>
+          </article>
+          {children.map((child) => (
+            <article key={child.slug} className="panel flex flex-col p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold">{child.name}</h3>
+                <StageBadge stage={child.stage} />
+              </div>
+              <p className="muted mt-2 flex-1 text-sm leading-6">{child.summary}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {hasHostedPreview(child) && <a className="btn" href={child.liveUrl} target="_blank" rel="noopener noreferrer">Open {child.name} preview <ExternalLink size={15} className="ml-2" /></a>}
+                <Link className="text-sm text-cyan-200 underline" href={`/app/client-sites/${child.slug}`}>Project details</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {hosted && site.embedPreview !== false && (
       <section className="panel mt-7 overflow-hidden" aria-labelledby="preview-heading">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div><p id="preview-heading" className="kicker">{previewHeading}</p><p className="muted mt-1 break-all text-xs">{site.liveUrl} · {site.hosting}</p></div>
@@ -54,7 +88,8 @@ export default async function ClientSitePage({ params }: { params: Promise<{ slu
         </div>
         <p className="muted border-t border-[#243b47] px-5 py-3 text-xs">If the preview stays blank, the site may block embedding. Use “Open in new tab”.</p>
       </section>
-    ) : (
+    )}
+    {!hosted && (
       <section className="panel mt-7 p-6" aria-labelledby="preview-heading">
         <p id="preview-heading" className="kicker">{previewHeading}</p>
         <p className="mt-2 text-lg font-semibold">Not deployed yet</p>
