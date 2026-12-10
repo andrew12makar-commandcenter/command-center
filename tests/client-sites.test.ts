@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIENT_SITES, branchUrl, getClientSite, hasHostedPreview, isOpenState, openItems, parseStatusMarkdown, repoUrl, sitesInCollection } from '../lib/client-sites.ts';
+import { CLIENT_SITES, branchUrl, childSites, getClientSite, hasHostedPreview, isOpenState, openItems, parseStatusMarkdown, repoUrl, sitesInCollection } from '../lib/client-sites.ts';
 
 const SAMPLE = `# Status: 2 Nov 2026
 
@@ -52,6 +52,21 @@ test('Circle Tavern is the current sold Client Build', () => {
   assert.equal(site.branches[0]?.commitSha, '9ec7cd8795cc9bef5ab72054249979314679a380');
   assert.equal(sitesInCollection('build').map((s) => s.slug).join(','), 'circle-tavern,gyro-theory');
   assert.deepEqual(site.alsoIn, ['demo']);
+});
+
+test('Circle Tavern groups its separate Owner Terminal preview under the venue site', () => {
+  const terminal = getClientSite('circle-owner-terminal');
+  assert.ok(terminal);
+  assert.deepEqual(childSites('circle-tavern'), [terminal]);
+  assert.equal(terminal.collection, 'build');
+  assert.equal(terminal.stage, 'In review');
+  assert.equal(terminal.liveUrl, 'https://preview.circle-owner-terminal.pages.dev');
+  assert.equal(terminal.pinnedUrl, 'https://806ffdc9.circle-owner-terminal.pages.dev');
+  assert.equal(terminal.branches[0]?.previewUrl, terminal.liveUrl);
+  assert.equal(hasHostedPreview(terminal), true);
+  assert.equal(terminal.embedPreview, false);
+  assert.ok(!sitesInCollection('build').includes(terminal));
+  assert.ok(!sitesInCollection('demo').includes(terminal));
 });
 
 test("Johnny D's r10 is the current Client Demo and is not duplicated", () => {

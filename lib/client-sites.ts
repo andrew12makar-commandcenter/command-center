@@ -37,11 +37,15 @@ export type ClientSite = {
   collection: ClientSiteCollection;
   /** Extra sections the card also appears in, e.g. a sold live site shown in Client Demos as a pitch example. */
   alsoIn?: ClientSiteCollection[];
+  /** Present this site inside another site's dashboard. */
+  parentSlug?: string;
   /** Lifecycle label shown on the card. */
   stage: 'In build' | 'In review' | 'Live' | 'Paused';
   liveUrl: string;
   /** Immutable host URL for the same release, if one exists. */
   pinnedUrl?: string;
+  /** The deployment requires a top-level tab. */
+  embedPreview?: boolean;
   hosting: string;
   saleNote?: string;
   repo: ClientSiteRepo;
@@ -86,6 +90,37 @@ export const CLIENT_SITES: ClientSite[] = [
         commitMessage: 'live-site: drinks-only menu open, comment cleanup, deploy worker builder + release README',
         commitDate: '2026-11-14T22:07:56Z',
         commitUrl: 'https://gitlab.com/andrew-makar-personal-projects-group/circle-venu/-/commit/9ec7cd8795cc9bef5ab72054249979314679a380',
+      },
+    ],
+  },
+  {
+    slug: 'circle-owner-terminal',
+    name: 'Owner Terminal',
+    client: 'George · Circle Tavern',
+    collection: 'build',
+    parentSlug: 'circle-tavern',
+    summary: 'Demo for George to walk through the booking calendar, requests, shop, Black Card and door check-in. The Payments page uses a practice flow.',
+    stage: 'In review',
+    liveUrl: 'https://preview.circle-owner-terminal.pages.dev',
+    pinnedUrl: 'https://806ffdc9.circle-owner-terminal.pages.dev',
+    embedPreview: false,
+    hosting: 'Cloudflare Pages project circle-owner-terminal (Andrew personal account), preview branch, demo mode, D1 circle-owner-terminal-preview',
+    repo: {
+      host: 'gitlab',
+      owner: 'andrew-makar-personal-projects-group',
+      name: 'circle-venu',
+      defaultBranch: 'bob/circle-owner-terminal',
+    },
+    branches: [
+      {
+        name: 'bob/circle-owner-terminal',
+        owner: 'Andrew',
+        previewUrl: 'https://preview.circle-owner-terminal.pages.dev',
+        note: 'Pinned deployment 806ffdc9 was built from bbb7f02. Live preview passed the 42-screen walkthrough.',
+        commitSha: '8bf94cfd18d58d51e0fd73964e3c78e2b15cfc98',
+        commitMessage: 'Configure and document Circle Owner Terminal preview',
+        commitDate: '2026-12-10T23:22:51Z',
+        commitUrl: 'https://gitlab.com/andrew-makar-personal-projects-group/circle-venu/-/commit/8bf94cfd18d58d51e0fd73964e3c78e2b15cfc98',
       },
     ],
   },
@@ -578,12 +613,17 @@ export function getClientSite(slug: string): ClientSite | undefined {
   return CLIENT_SITES.find((site) => site.slug === slug);
 }
 
-/** Sites whose own collection matches, then sites listed there through alsoIn. */
+/** Top-level sites whose collection matches, followed by sites listed through alsoIn. */
 export function sitesInCollection(collection: ClientSiteCollection): ClientSite[] {
+  const sites = CLIENT_SITES.filter((site) => !site.parentSlug);
   return [
-    ...CLIENT_SITES.filter((site) => site.collection === collection),
-    ...CLIENT_SITES.filter((site) => site.collection !== collection && (site.alsoIn ?? []).includes(collection)),
+    ...sites.filter((site) => site.collection === collection),
+    ...sites.filter((site) => site.collection !== collection && (site.alsoIn ?? []).includes(collection)),
   ];
+}
+
+export function childSites(parentSlug: string): ClientSite[] {
+  return CLIENT_SITES.filter((site) => site.parentSlug === parentSlug);
 }
 
 export function repoHost(site: ClientSite): 'github' | 'gitlab' {
