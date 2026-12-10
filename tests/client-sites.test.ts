@@ -50,7 +50,7 @@ test('Circle Tavern is the current sold Client Build', () => {
   assert.equal(site.repo.defaultBranch, 'release/live-20261114');
   assert.equal(repoUrl(site), 'https://gitlab.com/andrew-makar-personal-projects-group/circle-venu');
   assert.equal(site.branches[0]?.commitSha, '9ec7cd8795cc9bef5ab72054249979314679a380');
-  assert.equal(sitesInCollection('build').map((s) => s.slug).join(','), 'circle-tavern');
+  assert.equal(sitesInCollection('build').map((s) => s.slug).join(','), 'circle-tavern,gyro-theory');
   assert.deepEqual(site.alsoIn, ['demo']);
 });
 
@@ -120,7 +120,7 @@ test('Zisis Convenience r1 is Client Demo 04 on GitLab with the verified Pages p
   assert.equal(site.thumbnail?.src, '/client-sites/zisis-convenience.jpg');
   assert.ok((site.thumbnail?.alt ?? '').length > 10);
   // only Zisis and Brighton Cellar carry thumbnails; other entries unchanged
-  assert.deepEqual(CLIENT_SITES.filter((s) => s.thumbnail).map((s) => s.slug), ['zisis-convenience', 'brighton-cellar-gourmet', 'kikis-kwikmart', 'ensueno-skin-care', 'los-amigos-taqueria', 'little-pizza-king', 'kikis-laundromat', 'hippopo-kitchen', 'yk-mini-market', 'huntington-markets']);
+  assert.deepEqual(CLIENT_SITES.filter((s) => s.thumbnail).map((s) => s.slug), ['gyro-theory', 'zisis-convenience', 'brighton-cellar-gourmet', 'kikis-kwikmart', 'ensueno-skin-care', 'los-amigos-taqueria', 'little-pizza-king', 'kikis-laundromat', 'hippopo-kitchen', 'yk-mini-market', 'huntington-markets']);
 });
 
 test('Brighton Cellar & Gourmet r1 is one Client Demo on GitLab with the verified Pages preview and a thumbnail', () => {
@@ -273,6 +273,22 @@ test('deployed previews are framed, including the Cigars & More Vercel preview',
     assert.ok(site);
     assert.equal(hasHostedPreview(site), true, slug);
   }
+});
+
+test('Gyro Theory is a Client Build in review with a hosted preview and a matching source revision', () => {
+  const site = getClientSite('gyro-theory');
+  assert.ok(site);
+  assert.equal(site.collection, 'build');
+  assert.equal(site.stage, 'In review');
+  assert.equal(site.liveUrl, 'https://r1.gyro-theory-site-preview.pages.dev');
+  assert.equal(site.pinnedUrl, 'https://d05f6859.gyro-theory-site-preview.pages.dev');
+  assert.equal(hasHostedPreview(site), true);
+  assert.equal(repoUrl(site), 'https://gitlab.com/andrew-makar-personal-projects-group/gyro-theory-site');
+  assert.equal(site.branches[0]?.commitSha, '9f46e17c9b76e3e5c6e740adb287011e6d095ac9');
+  assert.match(site.branches[0]?.commitDate ?? '', /Z$/);
+  assert.equal(site.thumbnail?.src, '/client-sites/gyro-theory.jpg');
+  assert.match(site.summary, /\$50 minimum/);
+  assert.match(site.client, /356B Chestnut Hill Ave, Brighton/);
 });
 
 test('Little Pizza King has a hosted preview and a matching source revision', () => {
