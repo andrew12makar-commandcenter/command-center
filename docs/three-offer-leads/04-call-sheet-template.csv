@@ -1,0 +1,2 @@
+call_order,lead_id,offer,tier,business_name,city,state,local_time_zone,call_window_et,phone,contact_name,opener,owner_question,price_to_quote,attempt_1_time,attempt_1_result,attempt_2_time,attempt_2_result,status,conversation_notes,demo_slot,quote_sent,deposit_received,do_not_contact,next_step
+"1","PHN-001","missed_call_recovery","A","(from phone_leads.csv)","Watertown","MA","America/New_York","08:00-11:30","(617) 555-0100","Mike","(copy from bot file)","(copy from bot file)","$750 new line / $500 existing system","","","","","ready_to_call","","","","","no",""

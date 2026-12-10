@@ -1,0 +1,51 @@
+{
+  "release": "2026-11-18.0",
+  "places": 41349,
+  "offerPool": 2621,
+  "osmPhones": 4052,
+  "licensedPremises": 1405,
+  "offers": {
+    "missed_call_recovery": {
+      "candidates": 332,
+      "noWebsite": 94,
+      "twoSourcePhones": 3,
+      "excluded": {
+        "multi_location": 56,
+        "out_of_area": 26,
+        "brand": 8,
+        "low_confidence": 16,
+        "not_a_service_business": 5,
+        "no_phone": 1,
+        "suspicious_listing": 17
+      }
+    },
+    "customer_retention": {
+      "candidates": 1106,
+      "noWebsite": 471,
+      "twoSourcePhones": 94,
+      "excluded": {
+        "brand": 117,
+        "not_a_service_business": 1,
+        "out_of_area": 44,
+        "low_confidence": 36,
+        "multi_location": 70,
+        "suspicious_listing": 9,
+        "no_phone": 16
+      }
+    },
+    "event_promotion": {
+      "candidates": 456,
+      "noWebsite": 72,
+      "twoSourcePhones": 106,
+      "excluded": {
+        "multi_location": 38,
+        "brand": 26,
+        "no_phone": 73,
+        "suspicious_listing": 14,
+        "low_confidence": 22,
+        "not_a_service_business": 37,
+        "out_of_area": 29
+      }
+    }
+  }
+}
